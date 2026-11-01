@@ -1,0 +1,1 @@
+fetch('/api/health').then(response => { if (!response.ok) throw new Error('Server unavailable'); return response.json(); }).then(data => { document.getElementById('status').textContent = data.status === 'ok' ? 'Server connected ✓' : 'Unexpected response'; }).catch(() => { document.getElementById('status').textContent = 'Unable to reach server'; });
