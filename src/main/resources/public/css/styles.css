@@ -1,2 +1,152 @@
-:root { font-family: system-ui, sans-serif; color: #17263b; background: #f3f6fa; }
-body { margin: 0; } header { padding: 2rem; background: #17365c; color: white; } header h1 { margin: 0; } main { max-width: 850px; margin: 2rem auto; padding: 0 1rem; } .card { background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 20px #17263b14; } #status { font-weight: 600; }
+/* Global Styles */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+
+    background: linear-gradient(
+            135deg,
+            #142d4e,
+            #2d5986
+    );
+
+    min-height: 100vh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Login Layout */
+
+.login-container {
+    width: 100%;
+    max-width: 460px;
+    padding: 20px;
+}
+
+.login-card {
+    background-color: white;
+
+    padding: 40px;
+
+    border-radius: 14px;
+
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+}
+
+/* Logo */
+
+.logo {
+    text-align: center;
+    font-size: 48px;
+    margin-bottom: 20px;
+}
+
+/* Text */
+
+h1 {
+    text-align: center;
+    color: #142d4e;
+    font-size: 26px;
+    margin-bottom: 12px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #666;
+    margin-bottom: 30px;
+    font-size: 14px;
+}
+
+/* Form */
+
+.input-group {
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    color: #333;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+
+    border: 1px solid #ccc;
+    border-radius: 7px;
+
+    font-size: 15px;
+}
+
+input:focus {
+    outline: 2px solid #2d5986;
+    outline-offset: 1px;
+}
+
+/* Login Button */
+
+.login-btn {
+    width: 100%;
+
+    padding: 14px;
+
+    background-color: #2d5986;
+    color: white;
+
+    border: none;
+    border-radius: 7px;
+
+    font-size: 16px;
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: background-color 0.2s;
+}
+
+.login-btn:hover {
+    background-color: #142d4e;
+}
+
+/* Messages */
+
+#message {
+    text-align: center;
+    margin-top: 15px;
+    color: #c0392b;
+    font-size: 14px;
+}
+
+/* Footer */
+
+.login-footer {
+    text-align: center;
+
+    margin-top: 30px;
+
+    font-size: 12px;
+    color: #999;
+}
+
+/* Mobile Responsiveness */
+
+@media (max-width: 480px) {
+
+    .login-card {
+        padding: 25px;
+    }
+
+    h1 {
+        font-size: 22px;
+    }
+
+}

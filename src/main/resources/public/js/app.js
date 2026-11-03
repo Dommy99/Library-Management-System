@@ -1,1 +1,16 @@
-fetch('/api/health').then(response => { if (!response.ok) throw new Error('Server unavailable'); return response.json(); }).then(data => { document.getElementById('status').textContent = data.status === 'ok' ? 'Server connected ✓' : 'Unexpected response'; }).catch(() => { document.getElementById('status').textContent = 'Unable to reach server'; });
+const loginForm = document.getElementById("loginForm");
+const message = document.getElementById("message");
+
+loginForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (username === "" || password === "") {
+        message.textContent = "Please enter your username and password.";
+        return;
+    }
+
+    message.textContent = "Authentication is not connected yet.";
+});

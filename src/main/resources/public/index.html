@@ -1,5 +1,74 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Library Management System</title><link rel="stylesheet" href="/css/styles.css"></head>
-<body><header><h1>Library Management System</h1><p>Group project starter</p></header><main><section class="card"><h2>Dashboard</h2><p>The frontend is plain HTML, CSS, and JavaScript. Book, member, and loan features are next steps.</p><p id="status">Checking server…</p></section></main><script src="/js/app.js"></script></body>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Library Management System | Login</title>
+
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+
+<main class="login-container">
+
+    <div class="login-card">
+
+        <div class="logo">
+            📚
+        </div>
+
+        <h1>Library Management System</h1>
+
+        <p class="subtitle">
+            Sign in to access your library account
+        </p>
+
+        <form id="loginForm">
+
+            <div class="input-group">
+                <label for="username">Username</label>
+
+                <input
+                        type="text"
+                        id="username"
+                        placeholder="Enter your username"
+                        autocomplete="username"
+                        required
+                >
+            </div>
+
+            <div class="input-group">
+                <label for="password">Password</label>
+
+                <input
+                        type="password"
+                        id="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                >
+            </div>
+
+            <button type="submit" class="login-btn">
+                Sign In
+            </button>
+
+            <p id="message" role="status" aria-live="polite"></p>
+
+        </form>
+
+        <div class="login-footer">
+            <p>Library Management System</p>
+        </div>
+
+    </div>
+
+</main>
+
+<script src="js/app.js"></script>
+
+</body>
 </html>
