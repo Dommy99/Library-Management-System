@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System | Dashboard</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>📚 Library System</h2>
+        </div>
+
+        <nav aria-label="Main navigation">
+            <a href="dashboard.html" class="nav-link active">🏠 Dashboard</a>
+            <a href="catalog.html" class="nav-link">📖 Book Catalog</a>
+            <a href="borrowed.html" class="nav-link">📚 My Borrowed Books</a>
+            <a href="account.html" class="nav-link">👤 My Account</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="index.html" class="logout-btn">🚪 Back to Login</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="dashboard-header">
+            <div>
+                <h1>Library Dashboard</h1>
+                <p>Welcome to your library management system.</p>
+            </div>
+
+            <div class="user-profile">
+                <span>👤 Library Member</span>
+            </div>
+        </header>
+
+        <!-- Search -->
+        <section class="search-section">
+            <h2>Find Your Next Book</h2>
+            <p>Search the library collection.</p>
+
+            <form id="searchForm" class="search-bar">
+                <label for="bookSearch" class="visually-hidden">
+                    Search books
+                </label>
+                <input
+                        type="search"
+                        id="bookSearch"
+                        placeholder="Search by title, author, or ISBN..."
+                        required
+                >
+                <button type="submit">Search Books</button>
+            </form>
+
+            <p id="searchMessage" role="status" aria-live="polite"></p>
+        </section>
+
+        <!-- Statistics -->
+        <section class="stats-section">
+            <h2>Library Overview</h2>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <div class="stat-icon">📚</div>
+                    <h3>Available Books</h3>
+                    <p class="stat-number">1,250</p>
+                    <span>Books in collection</span>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">📖</div>
+                    <h3>My Borrowed Books</h3>
+                    <p class="stat-number">3</p>
+                    <span>Currently checked out</span>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">📅</div>
+                    <h3>Due Soon</h3>
+                    <p class="stat-number">1</p>
+                    <span>Books due within 7 days</span>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">⚠️</div>
+                    <h3>Overdue Books</h3>
+                    <p class="stat-number">0</p>
+                    <span>No overdue books</span>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Recent Activity -->
+        <section class="activity-section">
+            <h2>Recent Activity</h2>
+
+            <div class="activity-card">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Book Title</th>
+                        <th>Activity</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr>
+                        <td>The Great Gatsby</td>
+                        <td>Borrowed</td>
+                        <td>Oct 28, 2026</td>
+                        <td><span class="status borrowed">Borrowed</span></td>
+                    </tr>
+
+                    <tr>
+                        <td>1984</td>
+                        <td>Returned</td>
+                        <td>Oct 25, 2026</td>
+                        <td><span class="status returned">Returned</span></td>
+                    </tr>
+
+                    <tr>
+                        <td>To Kill a Mockingbird</td>
+                        <td>Borrowed</td>
+                        <td>Oct 20, 2026</td>
+                        <td><span class="status borrowed">Borrowed</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="dashboard-footer">
+            <p>Library Management System | Student Project</p>
+            <p>Dashboard displays sample data.</p>
+        </footer>
+
+    </main>
+</div>
+
+<script src="js/dashboard.js"></script>
+
+</body>
+</html>
