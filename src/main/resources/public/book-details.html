@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Library Management System | Book Details</title>
+
+  <link rel="stylesheet" href="css/book-details.css">
+</head>
+
+<body>
+
+<div class="details-container">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <div class="sidebar-header">
+      <h2>📚 Library System</h2>
+    </div>
+
+    <nav aria-label="Main navigation">
+      <a href="dashboard.html" class="nav-link">🏠 Dashboard</a>
+      <a href="catalog.html" class="nav-link active">📖 Book Catalog</a>
+      <a href="borrowed.html" class="nav-link">📚 My Borrowed Books</a>
+      <a href="account.html" class="nav-link">👤 My Account</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="index.html" class="logout-btn">🚪 Back to Login</a>
+    </div>
+
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <header class="page-header">
+      <a href="catalog.html" class="back-link">
+        ← Back to Catalog
+      </a>
+
+      <h1>Book Details</h1>
+      <p>View book information and availability.</p>
+    </header>
+
+    <section class="book-details-card">
+
+      <div class="book-cover">
+        📚
+      </div>
+
+      <div class="book-information">
+
+        <h2 id="bookTitle">Loading book...</h2>
+
+        <p class="author" id="bookAuthor"></p>
+
+        <div class="book-metadata">
+
+          <p>
+            <strong>Genre:</strong>
+            <span id="bookGenre"></span>
+          </p>
+
+          <p>
+            <strong>ISBN:</strong>
+            <span id="bookISBN"></span>
+          </p>
+
+          <p>
+            <strong>Availability:</strong>
+            <span id="bookAvailability"></span>
+          </p>
+
+        </div>
+
+        <div class="book-description">
+          <h3>Description</h3>
+          <p id="bookDescription"></p>
+        </div>
+
+        <div class="book-actions">
+
+          <button id="borrowButton" type="button">
+            Borrow Book
+          </button>
+
+          <a href="catalog.html" class="secondary-button">
+            Browse More Books
+          </a>
+
+        </div>
+
+        <p id="actionMessage" role="status" aria-live="polite"></p>
+
+      </div>
+
+    </section>
+
+    <footer class="details-footer">
+      <p>Library Management System | Student Project</p>
+      <p>Book information currently uses sample data.</p>
+    </footer>
+
+  </main>
+
+</div>
+
+<script src="js/book-details.js"></script>
+
+</body>
+</html>

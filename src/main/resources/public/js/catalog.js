@@ -111,17 +111,16 @@ function displayBooks(bookList) {
         const button = document.createElement("button");
         button.className = "book-button";
         button.type = "button";
-        button.textContent = book.available
-            ? "View Details"
-            : "Currently Unavailable";
+        button.addEventListener("click", () => {
 
-        button.disabled = !book.available;
+            window.location.href = `book-details.html?id=${book.id}`;
+
+        });
 
         button.addEventListener("click", () => {
-            // Book details page will be implemented next.
-            window.alert(
-                `Book details for "${book.title}" are coming soon.`
-            );
+
+            window.location.href = `book-details.html?id=${book.id}`;
+
         });
 
         info.append(
