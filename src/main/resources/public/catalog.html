@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Library Management System | Book Catalog</title>
+
+    <link rel="stylesheet" href="css/catalog.css">
+</head>
+
+<body>
+
+<div class="catalog-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <h2>📚 Library System</h2>
+        </div>
+
+        <nav aria-label="Main navigation">
+            <a href="dashboard.html" class="nav-link">🏠 Dashboard</a>
+            <a href="catalog.html" class="nav-link active" aria-current="page">📖 Book Catalog</a>
+            <a href="borrowed.html" class="nav-link">📚 My Borrowed Books</a>
+            <a href="account.html" class="nav-link">👤 My Account</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="index.html" class="logout-btn">🚪 Back to Login</a>
+        </div>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="catalog-header">
+            <h1>Book Catalog</h1>
+            <p>Explore our library collection and discover your next read.</p>
+        </header>
+
+        <!-- Search and Filters -->
+        <section class="search-section">
+
+            <h2>Find a Book</h2>
+
+            <div class="search-controls">
+
+                <div class="search-field">
+                    <label for="bookSearch">Search Books</label>
+
+                    <input
+                            type="search"
+                            id="bookSearch"
+                            placeholder="Search by title, author, or ISBN..."
+                    >
+                </div>
+
+                <div class="filter-field">
+                    <label for="genreFilter">Genre</label>
+
+                    <select id="genreFilter">
+                        <option value="all">All Genres</option>
+                        <option value="Fiction">Fiction</option>
+                        <option value="Science Fiction">Science Fiction</option>
+                        <option value="Fantasy">Fantasy</option>
+                        <option value="Mystery">Mystery</option>
+                        <option value="Nonfiction">Nonfiction</option>
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="availabilityFilter">Availability</label>
+
+                    <select id="availabilityFilter">
+                        <option value="all">All Books</option>
+                        <option value="available">Available</option>
+                        <option value="unavailable">Checked Out</option>
+                    </select>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Catalog Results -->
+        <section class="books-section">
+
+            <div class="section-header">
+                <h2>Library Collection</h2>
+                <p id="resultsCount" role="status" aria-live="polite"></p>
+            </div>
+
+            <div id="booksGrid" class="books-grid"></div>
+
+            <p id="emptyMessage" class="empty-message" hidden>
+                No books match your search.
+            </p>
+
+        </section>
+
+        <footer class="catalog-footer">
+            <p>Library Management System | Student Project</p>
+            <p>Catalog currently displays demonstration data.</p>
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="js/catalog.js"></script>
+
+</body>
+</html>
