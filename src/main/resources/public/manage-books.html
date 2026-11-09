@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Library Management System | Manage Books</title>
+
+  <link rel="stylesheet" href="css/manage-books.css">
+</head>
+
+<body>
+
+<div class="admin-container">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <div class="sidebar-header">
+      <h2>📚 Library Admin</h2>
+      <p>Management Portal</p>
+    </div>
+
+    <nav aria-label="Admin navigation">
+
+      <a href="admin.html" class="nav-link">
+        🏠 Admin Dashboard
+      </a>
+
+      <a href="manage-books.html"
+         class="nav-link active"
+         aria-current="page">
+        📖 Manage Books
+      </a>
+
+      <a href="manage-members.html" class="nav-link">
+        👥 Manage Members
+      </a>
+
+      <a href="dashboard.html" class="nav-link">
+        📊 User Dashboard
+      </a>
+
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="index.html" class="logout-btn">
+        🚪 Back to Login
+      </a>
+    </div>
+
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <header class="page-header">
+
+      <div>
+        <h1>Book Management</h1>
+        <p>Manage your library's book collection.</p>
+      </div>
+
+      <button id="addBookBtn" class="primary-btn">
+        + Add New Book
+      </button>
+
+    </header>
+
+    <!-- Statistics -->
+    <section class="statistics-section"
+             aria-label="Book statistics">
+
+      <div class="stat-card">
+        <h3>Total Titles</h3>
+        <p id="totalBooks">0</p>
+      </div>
+
+      <div class="stat-card">
+        <h3>Total Copies</h3>
+        <p id="totalCopies">0</p>
+      </div>
+
+      <div class="stat-card">
+        <h3>Available Copies</h3>
+        <p id="availableBooks">0</p>
+      </div>
+
+      <div class="stat-card">
+        <h3>Borrowed Copies</h3>
+        <p id="borrowedBooks">0</p>
+      </div>
+
+    </section>
+
+    <!-- Book Table -->
+    <section class="content-card">
+
+      <div class="section-header">
+
+        <h2>Library Collection</h2>
+
+        <div class="filter-controls">
+
+          <input
+                  type="search"
+                  id="searchInput"
+                  placeholder="Search title, author, or ISBN"
+                  aria-label="Search books"
+          >
+
+          <select id="availabilityFilter"
+                  aria-label="Filter by availability">
+
+            <option value="all">All Books</option>
+            <option value="available">Available</option>
+            <option value="unavailable">Unavailable</option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+      <div class="table-container">
+
+        <table>
+
+          <thead>
+          <tr>
+            <th>Title</th>
+            <th>Author</th>
+            <th>ISBN</th>
+            <th>Category</th>
+            <th>Copies</th>
+            <th>Available</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+
+          <tbody id="booksTable"></tbody>
+
+        </table>
+
+      </div>
+
+      <p id="emptyMessage" class="empty-message" hidden>
+        No books found.
+      </p>
+
+    </section>
+
+    <footer class="page-footer">
+      Library Management System | Admin Portal
+    </footer>
+
+  </main>
+
+</div>
+
+<!-- Add/Edit Book Modal -->
+<div id="bookModal" class="modal" hidden>
+
+  <div class="modal-content"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="modalTitle">
+
+    <div class="modal-header">
+
+      <h2 id="modalTitle">Add New Book</h2>
+
+      <button id="closeModalBtn"
+              class="close-btn"
+              type="button"
+              aria-label="Close dialog">
+        &times;
+      </button>
+
+    </div>
+
+    <form id="bookForm">
+
+      <input type="hidden" id="bookId">
+
+      <div class="form-group">
+        <label for="bookTitle">Book Title</label>
+        <input type="text"
+               id="bookTitle"
+               maxlength="200"
+               required>
+      </div>
+
+      <div class="form-group">
+        <label for="bookAuthor">Author</label>
+        <input type="text"
+               id="bookAuthor"
+               maxlength="150"
+               required>
+      </div>
+
+      <div class="form-group">
+        <label for="bookISBN">ISBN</label>
+        <input type="text"
+               id="bookISBN"
+               maxlength="20"
+               required>
+      </div>
+
+      <div class="form-group">
+        <label for="bookCategory">Category</label>
+
+        <select id="bookCategory" required>
+          <option value="">Select Category</option>
+          <option value="Fiction">Fiction</option>
+          <option value="Mystery">Mystery</option>
+          <option value="Fantasy">Fantasy</option>
+          <option value="Science Fiction">Science Fiction</option>
+          <option value="Nonfiction">Nonfiction</option>
+          <option value="History">History</option>
+          <option value="Science">Science</option>
+        </select>
+
+      </div>
+
+      <div class="form-group">
+        <label for="bookCopies">Total Copies</label>
+
+        <input type="number"
+               id="bookCopies"
+               min="0"
+               max="100000"
+               required>
+      </div>
+
+      <div class="modal-actions">
+
+        <button type="button"
+                id="cancelBtn"
+                class="secondary-btn">
+          Cancel
+        </button>
+
+        <button type="submit" class="primary-btn">
+          Save Book
+        </button>
+
+      </div>
+
+      <p id="formMessage"
+         class="form-message"
+         role="status"></p>
+
+    </form>
+
+  </div>
+
+</div>
+
+<script src="js/manage-books.js"></script>
+
+</body>
+</html>
