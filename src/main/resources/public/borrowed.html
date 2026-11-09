@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Library Management System | My Borrowed Books</title>
+
+    <link rel="stylesheet" href="css/borrowed.css">
+</head>
+
+<body>
+
+<div class="borrowed-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <h2>📚 Library System</h2>
+        </div>
+
+        <nav aria-label="Main navigation">
+            <a href="dashboard.html" class="nav-link">🏠 Dashboard</a>
+            <a href="catalog.html" class="nav-link">📖 Book Catalog</a>
+            <a href="borrowed.html" class="nav-link active" aria-current="page">
+                📚 My Borrowed Books
+            </a>
+            <a href="account.html" class="nav-link">👤 My Account</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="index.html" class="logout-btn">🚪 Back to Login</a>
+        </div>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="page-header">
+            <h1>My Borrowed Books</h1>
+            <p>Manage your current loans and borrowing history.</p>
+        </header>
+
+        <!-- Summary Cards -->
+        <section class="summary-section" aria-label="Borrowing summary">
+
+            <div class="summary-card">
+                <h3>Currently Borrowed</h3>
+                <p id="borrowedCount">0</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>Overdue Books</h3>
+                <p id="overdueCount">0</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>Books Returned</h3>
+                <p id="returnedCount">0</p>
+            </div>
+
+        </section>
+
+        <!-- Current Loans -->
+        <section class="books-section">
+
+            <div class="section-header">
+                <h2>Current Loans</h2>
+
+                <a href="catalog.html" class="browse-button">
+                    Browse Books
+                </a>
+            </div>
+
+            <div id="currentLoans" class="books-grid"></div>
+
+            <p id="emptyLoans" class="empty-message" hidden>
+                You have no books currently checked out.
+            </p>
+
+        </section>
+
+        <!-- Borrowing History -->
+        <section class="history-section">
+
+            <h2>Borrowing History</h2>
+
+            <div class="table-container">
+
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Book Title</th>
+                        <th>Borrowed Date</th>
+                        <th>Return Date</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="historyTable"></tbody>
+
+                </table>
+
+            </div>
+
+            <p id="emptyHistory" class="empty-message" hidden>
+                No borrowing history available.
+            </p>
+
+        </section>
+
+        <footer class="page-footer">
+            <p>Library Management System | Student Project</p>
+            <p>Loan information currently uses demonstration data.</p>
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="js/borrowed.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,327 @@
+/* Global Styles */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f7fb;
+    color: #243247;
+}
+
+.borrowed-container {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Sidebar */
+
+.sidebar {
+    width: 250px;
+    background: #142d4e;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    padding: 25px 15px;
+    flex-shrink: 0;
+}
+
+.sidebar-header {
+    padding: 10px 15px 35px;
+}
+
+.sidebar-header h2 {
+    font-size: 22px;
+}
+
+.sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.nav-link {
+    color: #d7e3f0;
+    text-decoration: none;
+    padding: 14px 15px;
+    border-radius: 8px;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    background: #2d5986;
+    color: white;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding-top: 30px;
+}
+
+.logout-btn {
+    display: block;
+    padding: 14px;
+    color: white;
+    text-decoration: none;
+    background: #b83b45;
+    border-radius: 8px;
+    text-align: center;
+}
+
+/* Main Content */
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 35px 45px;
+}
+
+.page-header {
+    margin-bottom: 35px;
+}
+
+.page-header h1 {
+    color: #142d4e;
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+.page-header p {
+    color: #6b7280;
+}
+
+/* Summary Cards */
+
+.summary-section {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.summary-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.05);
+}
+
+.summary-card h3 {
+    font-size: 15px;
+    color: #6b7280;
+    margin-bottom: 15px;
+}
+
+.summary-card p {
+    font-size: 32px;
+    font-weight: bold;
+    color: #142d4e;
+}
+
+/* Books Section */
+
+.books-section {
+    margin-bottom: 45px;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.section-header h2,
+.history-section h2 {
+    color: #142d4e;
+}
+
+.browse-button {
+    padding: 12px 20px;
+    background: #2d5986;
+    color: white;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.browse-button:hover {
+    background: #142d4e;
+}
+
+.books-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+/* Loan Cards */
+
+.loan-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.05);
+}
+
+.loan-card h3 {
+    color: #142d4e;
+    margin-bottom: 12px;
+}
+
+.loan-card p {
+    color: #6b7280;
+    margin-bottom: 10px;
+    line-height: 1.5;
+}
+
+.loan-status {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.on-time {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.overdue {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.return-button {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 20px;
+    background: #2d5986;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.return-button:hover {
+    background: #142d4e;
+}
+
+/* Borrowing History */
+
+.history-section {
+    margin-top: 30px;
+}
+
+.history-section h2 {
+    margin-bottom: 20px;
+}
+
+.table-container {
+    overflow-x: auto;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.05);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 550px;
+}
+
+th,
+td {
+    text-align: left;
+    padding: 18px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+th {
+    background: #eef3f9;
+    color: #142d4e;
+}
+
+td {
+    color: #6b7280;
+}
+
+.returned-status {
+    color: #15803d;
+    font-weight: bold;
+}
+
+/* Empty Messages */
+
+.empty-message {
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    text-align: center;
+    color: #6b7280;
+}
+
+.empty-message[hidden] {
+    display: none;
+}
+
+/* Footer */
+
+.page-footer {
+    margin-top: 40px;
+    text-align: center;
+    color: #9ca3af;
+    font-size: 12px;
+}
+
+.page-footer p {
+    margin-bottom: 5px;
+}
+
+/* Responsive Design */
+
+@media (max-width: 1000px) {
+    .books-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+
+    .borrowed-container {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+
+    .sidebar-header {
+        padding-bottom: 15px;
+    }
+
+    .sidebar-footer {
+        padding-top: 15px;
+    }
+
+    .main-content {
+        padding: 25px 20px;
+    }
+
+    .summary-section {
+        grid-template-columns: 1fr;
+    }
+
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
