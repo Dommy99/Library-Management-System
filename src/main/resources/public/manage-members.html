@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Library Management System | Manage Members</title>
+
+    <link rel="stylesheet" href="css/manage-members.css">
+</head>
+
+<body>
+
+<div class="admin-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <h2>📚 Library Admin</h2>
+            <p>Management Portal</p>
+        </div>
+
+        <nav aria-label="Admin navigation">
+
+            <a href="admin.html" class="nav-link">
+                🏠 Admin Dashboard
+            </a>
+
+            <a href="manage-books.html" class="nav-link">
+                📖 Manage Books
+            </a>
+
+            <a href="manage-members.html"
+               class="nav-link active"
+               aria-current="page">
+                👥 Manage Members
+            </a>
+
+            <a href="dashboard.html" class="nav-link">
+                📊 User Dashboard
+            </a>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="index.html" class="logout-btn">
+                🚪 Back to Login
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="page-header">
+
+            <div>
+                <h1>Member Management</h1>
+                <p>Manage registered library members.</p>
+            </div>
+
+            <button id="addMemberBtn"
+                    class="primary-btn"
+                    type="button">
+                + Add New Member
+            </button>
+
+        </header>
+
+        <!-- Statistics -->
+        <section class="statistics-section"
+                 aria-label="Membership statistics">
+
+            <div class="stat-card">
+                <h3>Total Members</h3>
+                <p id="totalMembers">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Active Members</h3>
+                <p id="activeMembers">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Inactive Members</h3>
+                <p id="inactiveMembers">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Members With Loans</h3>
+                <p id="membersWithLoans">0</p>
+            </div>
+
+        </section>
+
+        <!-- Members Table -->
+        <section class="content-card">
+
+            <div class="section-header">
+
+                <h2>Registered Members</h2>
+
+                <div class="filter-controls">
+
+                    <input
+                            type="search"
+                            id="searchInput"
+                            placeholder="Search members..."
+                            aria-label="Search members"
+                    >
+
+                    <select id="statusFilter"
+                            aria-label="Filter membership status">
+
+                        <option value="all">All Members</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                    <tr>
+                        <th>Member ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Joined</th>
+                        <th>Status</th>
+                        <th>Loans</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="membersTable"></tbody>
+
+                </table>
+
+            </div>
+
+            <p id="emptyMessage" class="empty-message" hidden>
+                No members found.
+            </p>
+
+        </section>
+
+        <footer class="page-footer">
+            Library Management System | Admin Portal
+        </footer>
+
+    </main>
+
+</div>
+
+<!-- Add/Edit Member Modal -->
+<div id="memberModal" class="modal" hidden>
+
+    <div class="modal-content"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modalTitle">
+
+        <div class="modal-header">
+
+            <h2 id="modalTitle">Add New Member</h2>
+
+            <button id="closeModalBtn"
+                    class="close-btn"
+                    type="button"
+                    aria-label="Close dialog">
+                &times;
+            </button>
+
+        </div>
+
+        <form id="memberForm">
+
+            <input type="hidden" id="memberId">
+
+            <div class="form-group">
+                <label for="firstName">First Name</label>
+                <input type="text"
+                       id="firstName"
+                       maxlength="100"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="lastName">Last Name</label>
+                <input type="text"
+                       id="lastName"
+                       maxlength="100"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email"
+                       id="email"
+                       maxlength="200"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <input type="tel"
+                       id="phone"
+                       maxlength="30">
+            </div>
+
+            <div class="form-group">
+                <label for="memberStatus">Membership Status</label>
+
+                <select id="memberStatus" required>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+
+                <button type="button"
+                        id="cancelBtn"
+                        class="secondary-btn">
+                    Cancel
+                </button>
+
+                <button type="submit" class="primary-btn">
+                    Save Member
+                </button>
+
+            </div>
+
+            <p id="formMessage"
+               class="form-message"
+               role="status"
+               aria-live="polite"></p>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script src="js/manage-members.js"></script>
+
+</body>
+</html>
