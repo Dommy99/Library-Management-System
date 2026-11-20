@@ -1,3 +1,4 @@
+
 package com.librarymanagement.database;
 
 import java.sql.Connection;
@@ -6,17 +7,28 @@ import java.sql.SQLException;
 
 public class DatabaseConnection {
 
-    private static final String SERVER =
-            System.getenv().getOrDefault("DB_SERVER", "localhost\\SQLEXPRESS");
-
-    private static final String URL =
-            "jdbc:sqlserver://" + SERVER + ";"
-            + "databaseName=LibraryManagementSystem;"
-            + "integratedSecurity=true;"
-            + "encrypt=true;"
-            + "trustServerCertificate=true;";
+    private static final String DEFAULT_URL =
+            "jdbc:sqlserver://localhost\\SQLEXPRESS;"
+          + "databaseName=LibraryManagementSystem;"
+          + "integratedSecurity=true;"
+          + "encrypt=true;"
+          + "trustServerCertificate=true;";
 
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL);
+        try {
+            Class.forName(
+                "com.microsoft.sqlserver.jdbc.SQLServerDriver"
+            );
+        } catch (ClassNotFoundException e) {
+            throw new SQLException(
+                "SQL Server JDBC driver could not be loaded", e
+            );
+        }
+
+        String url = System.getenv("LIBRARY_DB_URL");
+
+        return DriverManager.getConnection(
+            (url == null || url.isBlank()) ? DEFAULT_URL : url
+        );
     }
 }
