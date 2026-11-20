@@ -16,6 +16,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.librarymanagement.models.LibraryUser;
+import com.librarymanagement.models.Member;
+import com.librarymanagement.services.MemberService;
+import java.sql.SQLException;
 
 /**
  * LOCAL-ONLY integration proof-of-concept.
@@ -30,6 +36,8 @@ public final class LibraryWebServer {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
         server.createContext("/api/health", LibraryWebServer::health);
         server.createContext("/api/books", LibraryWebServer::books);
+        server.createContext("/api/register", LibraryWebServer::register);
+        server.createContext("/api/login", LibraryWebServer::login);
         server.createContext("/api/", x -> sendJson(x, 404, "{\"error\":\"Unknown endpoint\"}"));
         server.createContext("/", LibraryWebServer::staticFile);
         server.start();
@@ -37,7 +45,122 @@ public final class LibraryWebServer {
         System.out.println("Database check: http://localhost:" + port + "/api/health");
         System.out.println("Live books API: http://localhost:" + port + "/api/books");
     }
+    private static void register(HttpExchange x) throws IOException {
+        if (!"/api/register".equals(x.getRequestURI().getPath())) {
+            sendJson(x, 404, "{\"error\":\"Unknown endpoint\"}");
+            return;
+        }
 
+        if (!"POST".equals(x.getRequestMethod())) {
+            x.getResponseHeaders().set("Allow", "POST");
+            sendJson(x, 405, "{\"error\":\"POST only\"}");
+            return;
+        }
+
+        try {
+            String body = new String(
+                    x.getRequestBody().readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
+
+            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
+
+            String fullName = json.get("fullName").getAsString().trim();
+            String email = json.get("email").getAsString().trim();
+            String password = json.get("password").getAsString();
+
+            if (fullName.isBlank() || email.isBlank() || password.length() < 8) {
+                sendJson(x, 400, "{\"error\":\"Invalid registration information.\"}");
+                return;
+            }
+
+            String[] names = fullName.split("\\s+", 2);
+
+            if (names.length < 2) {
+                sendJson(x, 400, "{\"error\":\"Please enter your first and last name.\"}");
+                return;
+            }
+
+            LibraryUser user = new LibraryUser();
+            user.setFirstName(names[0]);
+            user.setLastName(names[1]);
+            user.setUserName(email);
+            user.setEmail(email);
+            user.setPasswordHash(password);
+
+            Member member = new Member();
+            member.setMaxBooksAllowed(5);
+
+            new MemberService().registerMember(user, member);
+
+            sendJson(x, 201, "{\"message\":\"Account created successfully!\"}");
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            sendJson(x, 400, "{\"error\":\"Invalid registration information.\"}");
+
+        } catch (SQLException e) {
+            System.err.println("Registration failed: " + e);
+
+            if (e.getErrorCode() == 2601 || e.getErrorCode() == 2627) {
+                sendJson(x, 409, "{\"error\":\"An account with this email or username already exists.\"}");
+            } else {
+                sendJson(x, 500, "{\"error\":\"Unable to create account.\"}");
+            }
+
+        } catch (Exception e) {
+            System.err.println("Registration failed: " + e);
+            sendJson(x, 500, "{\"error\":\"Unable to create account.\"}");
+        }
+    }
+    private static void login(HttpExchange x) throws IOException {
+        if (!"/api/login".equals(x.getRequestURI().getPath())) {
+            sendJson(x, 404, "{\"error\":\"Unknown endpoint\"}");
+            return;
+        }
+
+        if (!"POST".equals(x.getRequestMethod())) {
+            x.getResponseHeaders().set("Allow", "POST");
+            sendJson(x, 405, "{\"error\":\"POST only\"}");
+            return;
+        }
+
+        try {
+            String body = new String(
+                    x.getRequestBody().readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
+
+            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
+
+            String username = json.get("username").getAsString().trim();
+            String password = json.get("password").getAsString();
+
+            if (username.isBlank() || password.isBlank()) {
+                sendJson(x, 400, "{\"error\":\"Email and password are required.\"}");
+                return;
+            }
+
+            LibraryUser user = new MemberService().loginMember(username, password);
+
+            if (user == null) {
+                sendJson(x, 401, "{\"error\":\"Invalid email or password.\"}");
+                return;
+            }
+
+            sendJson(x, 200, "{\"message\":\"Login successful.\"}");
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            sendJson(x, 400, "{\"error\":\"Invalid login information.\"}");
+
+        } catch (SQLException e) {
+            System.err.println("Login failed: " + e);
+            sendJson(x, 500, "{\"error\":\"Unable to sign in right now.\"}");
+
+        } catch (Exception e) {
+            System.err.println("Login failed: " + e);
+            sendJson(x, 500, "{\"error\":\"Unable to sign in right now.\"}");
+        }
+    }
     private static void health(HttpExchange x) throws IOException {
         if (!allowGet(x)) return;
         try (var ignored = DatabaseConnection.getConnection()) {
