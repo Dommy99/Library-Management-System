@@ -1,0 +1,182 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f6fb;
+    color: #173253;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 15px;
+}
+
+.signup-container {
+    width: 100%;
+    max-width: 480px;
+}
+
+.signup-header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.logo {
+    font-size: 45px;
+    margin-bottom: 10px;
+}
+
+.signup-header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #173253;
+    margin-bottom: 8px;
+}
+
+.signup-header p {
+    color: #667085;
+    font-size: 15px;
+}
+
+.signup-card {
+    background: white;
+    padding: 35px;
+    border-radius: 12px;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.07);
+}
+
+.signup-card h2 {
+    font-size: 24px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #667085;
+    font-size: 14px;
+    margin-bottom: 28px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.form-group input:not([type="checkbox"]) {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d0d5dd;
+    border-radius: 7px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.form-group input:focus {
+    border-color: #315d89;
+    box-shadow: 0 0 0 3px rgba(49, 93, 137, 0.1);
+}
+
+.checkbox-group label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-weight: 400;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.checkbox-group input {
+    margin-top: 3px;
+    accent-color: #315d89;
+}
+
+.signup-btn {
+    width: 100%;
+    padding: 14px;
+    background: #315d89;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.signup-btn:hover {
+    background: #173253;
+}
+
+.signup-btn:disabled {
+    background: #98a2b3;
+    cursor: not-allowed;
+}
+
+.login-link {
+    text-align: center;
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #eaecf0;
+}
+
+.login-link p {
+    font-size: 14px;
+    color: #667085;
+}
+
+.login-link a {
+    color: #315d89;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.login-link a:hover {
+    text-decoration: underline;
+}
+
+.message {
+    display: none;
+    padding: 12px;
+    border-radius: 7px;
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+.message.error {
+    display: block;
+    background: #fee4e2;
+    color: #b42318;
+}
+
+.message.success {
+    display: block;
+    background: #dcfae6;
+    color: #067647;
+}
+
+.footer {
+    text-align: center;
+    margin-top: 25px;
+    color: #98a2b3;
+    font-size: 12px;
+}
+
+@media (max-width: 500px) {
+    .signup-card {
+        padding: 25px 20px;
+    }
+
+    .signup-header h1 {
+        font-size: 24px;
+    }
+}
