@@ -11,7 +11,6 @@
 
 <div class="dashboard-container">
 
-    <!-- Sidebar Navigation -->
     <aside class="sidebar">
         <div class="sidebar-header">
             <h2>📚 Library System</h2>
@@ -29,7 +28,6 @@
         </div>
     </aside>
 
-    <!-- Main Content -->
     <main class="main-content">
 
         <header class="dashboard-header">
@@ -43,7 +41,6 @@
             </div>
         </header>
 
-        <!-- Search -->
         <section class="search-section">
             <h2>Find Your Next Book</h2>
             <p>Search the library collection.</p>
@@ -52,19 +49,20 @@
                 <label for="bookSearch" class="visually-hidden">
                     Search books
                 </label>
+
                 <input
                         type="search"
                         id="bookSearch"
                         placeholder="Search by title, author, or ISBN..."
                         required
                 >
+
                 <button type="submit">Search Books</button>
             </form>
 
             <p id="searchMessage" role="status" aria-live="polite"></p>
         </section>
 
-        <!-- Statistics -->
         <section class="stats-section">
             <h2>Library Overview</h2>
 
@@ -73,35 +71,34 @@
                 <div class="stat-card">
                     <div class="stat-icon">📚</div>
                     <h3>Available Books</h3>
-                    <p class="stat-number">1,250</p>
-                    <span>Books in collection</span>
+                    <p class="stat-number" id="availableBooks">Loading...</p>
+                    <span>Copies currently available</span>
                 </div>
 
                 <div class="stat-card">
                     <div class="stat-icon">📖</div>
                     <h3>My Borrowed Books</h3>
-                    <p class="stat-number">3</p>
+                    <p class="stat-number">—</p>
                     <span>Currently checked out</span>
                 </div>
 
                 <div class="stat-card">
                     <div class="stat-icon">📅</div>
                     <h3>Due Soon</h3>
-                    <p class="stat-number">1</p>
+                    <p class="stat-number">—</p>
                     <span>Books due within 7 days</span>
                 </div>
 
                 <div class="stat-card">
                     <div class="stat-icon">⚠️</div>
                     <h3>Overdue Books</h3>
-                    <p class="stat-number">0</p>
-                    <span>No overdue books</span>
+                    <p class="stat-number">—</p>
+                    <span>Books past their due date</span>
                 </div>
 
             </div>
         </section>
 
-        <!-- Recent Activity -->
         <section class="activity-section">
             <h2>Recent Activity</h2>
 
@@ -116,26 +113,11 @@
                     </tr>
                     </thead>
 
-                    <tbody>
+                    <tbody id="recentActivity">
                     <tr>
-                        <td>The Great Gatsby</td>
-                        <td>Borrowed</td>
-                        <td>Oct 28, 2026</td>
-                        <td><span class="status borrowed">Borrowed</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>1984</td>
-                        <td>Returned</td>
-                        <td>Oct 25, 2026</td>
-                        <td><span class="status returned">Returned</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>To Kill a Mockingbird</td>
-                        <td>Borrowed</td>
-                        <td>Oct 20, 2026</td>
-                        <td><span class="status borrowed">Borrowed</span></td>
+                        <td colspan="4">
+                            Borrowing activity will appear here once account history is connected.
+                        </td>
                     </tr>
                     </tbody>
                 </table>
@@ -144,10 +126,11 @@
 
         <footer class="dashboard-footer">
             <p>Library Management System | Student Project</p>
-            <p>Dashboard displays sample data.</p>
+            <p>Book availability is retrieved from the library database.</p>
         </footer>
 
     </main>
+
 </div>
 
 <script src="js/dashboard.js"></script>
