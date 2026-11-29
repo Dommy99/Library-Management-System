@@ -1,105 +1,74 @@
-// Library Management System
-// Member Management
+let members = [];
 
-const MEMBERS_STORAGE_KEY = "libraryAdminMembersV1";
-const LOANS_STORAGE_KEY = "libraryDemoLoansV1";
-
-// Sample members
-const sampleMembers = [
-    {
-        id: 1001,
-        firstName: "Alex",
-        lastName: "Johnson",
-        email: "alex@example.com",
-        phone: "555-0100",
-        joined: "2025-08-15",
-        status: "active"
-    },
-    {
-        id: 1002,
-        firstName: "Sarah",
-        lastName: "Williams",
-        email: "sarah@example.com",
-        phone: "555-0101",
-        joined: "2025-09-10",
-        status: "active"
-    },
-    {
-        id: 1003,
-        firstName: "Michael",
-        lastName: "Brown",
-        email: "michael@example.com",
-        phone: "555-0102",
-        joined: "2025-10-05",
-        status: "active"
-    },
-    {
-        id: 1004,
-        firstName: "Emily",
-        lastName: "Davis",
-        email: "emily@example.com",
-        phone: "555-0103",
-        joined: "2025-11-12",
-        status: "inactive"
-    }
-];
-
-// Load members
-function loadMembers() {
-    const saved = localStorage.getItem(MEMBERS_STORAGE_KEY);
-
-    if (saved !== null) {
-        try {
-            const parsed = JSON.parse(saved);
-
-            if (Array.isArray(parsed)) {
-                return parsed;
-            }
-        } catch (error) {
-            console.error("Unable to load members:", error);
-        }
-    }
-
-    return sampleMembers.map(member => ({ ...member }));
-}
-
-let members = loadMembers();
-
-// DOM elements
 const membersTable = document.getElementById("membersTable");
 const searchInput = document.getElementById("searchInput");
 const statusFilter = document.getElementById("statusFilter");
+const addMemberBtn = document.getElementById("addMemberBtn");
+const emptyMessage = document.getElementById("emptyMessage");
+
 const memberModal = document.getElementById("memberModal");
 const memberForm = document.getElementById("memberForm");
-const memberIdInput = document.getElementById("memberId");
-const modalTitle = document.getElementById("modalTitle");
 const formMessage = document.getElementById("formMessage");
+const saveMemberBtn = document.getElementById("saveMemberBtn");
+
+const memberIdInput = document.getElementById("memberId");
+const passwordInput = document.getElementById("password");
+const passwordGroup = document.getElementById("passwordGroup");
+const modalTitle = document.getElementById("modalTitle");
 
 let lastFocusedElement = null;
+let loansModal = null;
+let loansRequestNumber = 0;
 
-// Save members
-function saveMembers() {
-    localStorage.setItem(
-        MEMBERS_STORAGE_KEY,
-        JSON.stringify(members)
-    );
+async function loadMembers() {
+    try {
+        const response = await fetch("/api/admin/members", {
+            cache: "no-store"
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = "index.html";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Unable to load members.");
+        }
+
+        const data = await response.json();
+
+        members = data.members.map(member => ({
+            ...member,
+            status: member.status.toLowerCase()
+        }));
+
+        updateStatistics(data);
+        renderMembers();
+
+    } catch (error) {
+        console.error(error);
+
+        membersTable.replaceChildren();
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 8;
+        cell.textContent = "Unable to load members from the database.";
+
+        row.appendChild(cell);
+        membersTable.appendChild(row);
+
+        emptyMessage.hidden = true;
+    }
 }
 
-// Get local date string
-function getTodayString() {
-    const today = new Date();
-
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
-}
-
-// Format date
 function formatDate(dateString) {
-    const [year, month, day] =
-        dateString.split("-").map(Number);
+    if (!dateString) {
+        return "N/A";
+    }
+
+    const [year, month, day] = dateString.split("-").map(Number);
 
     return new Date(year, month - 1, day)
         .toLocaleDateString("en-US", {
@@ -109,91 +78,32 @@ function formatDate(dateString) {
         });
 }
 
-// Load demonstration loans
-function loadLoans() {
-    const saved = localStorage.getItem(LOANS_STORAGE_KEY);
-
-    if (saved !== null) {
-        try {
-            const parsed = JSON.parse(saved);
-
-            if (Array.isArray(parsed)) {
-                return parsed;
-            }
-        } catch (error) {
-            console.error("Unable to load loans:", error);
-        }
-    }
-
-    return [
-        {
-            id: 1,
-            memberId: 1001,
-            title: "Harry Potter and the Sorcerer's Stone",
-            returnedDate: null
-        },
-        {
-            id: 2,
-            memberId: 1001,
-            title: "Sapiens",
-            returnedDate: null
-        },
-        {
-            id: 3,
-            memberId: 1001,
-            title: "The Great Gatsby",
-            returnedDate: "2026-09-20"
-        }
-    ];
-}
-
-// Resolve the member for a demo loan.
-// Earlier loan records may not contain memberId.
-function loanBelongsToMember(loan, member) {
-    if (loan.memberId !== undefined && loan.memberId !== null) {
-        return Number(loan.memberId) === member.id;
-    }
-
-    // Legacy demo loans belong to sample member 1001.
-    return member.id === 1001;
-}
-
-// Count active loans
-function getActiveLoans(member) {
-    return loadLoans().filter(loan =>
-        loanBelongsToMember(loan, member) &&
-        loan.returnedDate === null
-    ).length;
-}
-
-// Update statistics
-function updateStatistics() {
-    const active = members.filter(
-        member => member.status === "active"
-    );
-
-    const inactive = members.filter(
-        member => member.status === "inactive"
-    );
-
-    const withLoans = members.filter(
-        member => getActiveLoans(member) > 0
-    );
-
+function updateStatistics(data) {
     document.getElementById("totalMembers").textContent =
-        members.length;
+        data.totalMembers;
 
     document.getElementById("activeMembers").textContent =
-        active.length;
+        data.activeMembers;
 
     document.getElementById("inactiveMembers").textContent =
-        inactive.length;
+        data.inactiveMembers;
 
     document.getElementById("membersWithLoans").textContent =
-        withLoans.length;
+        data.membersWithLoans;
 }
 
-// Render member table
+function createActionButton(label, className, handler) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = className;
+    button.textContent = label;
+
+    button.addEventListener("click", handler);
+
+    return button;
+}
+
 function renderMembers() {
     const search = searchInput.value.trim().toLowerCase();
     const filter = statusFilter.value;
@@ -205,7 +115,7 @@ function renderMembers() {
         const matchesSearch =
             fullName.includes(search) ||
             member.email.toLowerCase().includes(search) ||
-            String(member.id).includes(search);
+            String(member.id).toLowerCase().includes(search);
 
         const matchesStatus =
             filter === "all" || member.status === filter;
@@ -215,14 +125,13 @@ function renderMembers() {
 
     membersTable.replaceChildren();
 
-    document.getElementById("emptyMessage").hidden =
-        filteredMembers.length > 0;
+    emptyMessage.hidden = filteredMembers.length > 0;
 
     filteredMembers.forEach(member => {
         const row = document.createElement("tr");
 
         const values = [
-            `LIB-${member.id}`,
+            member.id,
             `${member.firstName} ${member.lastName}`,
             member.email,
             member.phone || "N/A",
@@ -235,112 +144,102 @@ function renderMembers() {
             row.appendChild(cell);
         });
 
-        // Membership status
         const statusCell = document.createElement("td");
-
         const badge = document.createElement("span");
-        badge.className =
-            `status-badge ${member.status}`;
+
+        badge.className = `status-badge ${member.status}`;
 
         badge.textContent =
-            member.status === "active"
-                ? "Active"
-                : "Inactive";
+            member.status.charAt(0).toUpperCase() +
+            member.status.slice(1);
 
         statusCell.appendChild(badge);
         row.appendChild(statusCell);
 
-        // Loan count
         const loansCell = document.createElement("td");
-        loansCell.textContent = getActiveLoans(member);
+        loansCell.textContent = member.activeLoans;
         row.appendChild(loansCell);
 
-        // Actions
         const actionsCell = document.createElement("td");
         const actions = document.createElement("div");
+
         actions.className = "action-buttons";
 
-        const editButton = document.createElement("button");
-        editButton.type = "button";
-        editButton.className = "edit-btn";
-        editButton.textContent = "Edit";
+        if (member.roleID === 1) {
+            const editButton = createActionButton(
+                "Edit",
+                "edit-btn",
+                () => openEditModal(member)
+            );
 
-        editButton.addEventListener("click", () => {
-            openEditModal(member.id);
-        });
+            const statusButton = createActionButton(
+                member.status === "active"
+                    ? "Deactivate"
+                    : "Activate",
+                "status-btn",
+                () => toggleMemberStatus(member)
+            );
 
-        const statusButton = document.createElement("button");
-        statusButton.type = "button";
-        statusButton.className = "status-btn";
+            const suspendButton = createActionButton(
+                member.status === "suspended"
+                    ? "Unsuspend"
+                    : "Suspend",
+                "status-btn",
+                () => toggleSuspension(member)
+            );
 
-        statusButton.textContent =
-            member.status === "active"
-                ? "Deactivate"
-                : "Activate";
+            actions.append(
+                editButton,
+                statusButton,
+                suspendButton
+            );
 
-        statusButton.addEventListener("click", () => {
-            toggleMemberStatus(member.id);
-        });
+        } else {
+            const protectedLabel = document.createElement("span");
 
-        const loansButton = document.createElement("button");
-        loansButton.type = "button";
-        loansButton.className = "loans-btn";
-        loansButton.textContent = "Loans";
+            protectedLabel.textContent = "Protected account";
+            protectedLabel.title =
+                "Staff and administrator accounts cannot be edited here.";
 
-        loansButton.addEventListener("click", () => {
-            viewMemberLoans(member.id);
-        });
+            actions.appendChild(protectedLabel);
+        }
 
-        actions.append(
-            editButton,
-            statusButton,
-            loansButton
+        const loansButton = createActionButton(
+            "Loans",
+            "loans-btn",
+            () => openLoansModal(member)
         );
+
+        actions.appendChild(loansButton);
 
         actionsCell.appendChild(actions);
         row.appendChild(actionsCell);
 
         membersTable.appendChild(row);
     });
-
-    updateStatistics();
 }
 
-// Open modal
-function openModal() {
+function openAddModal() {
+    memberForm.reset();
+
     lastFocusedElement = document.activeElement;
+
+    memberIdInput.value = "";
+    modalTitle.textContent = "Add New Member";
+
+    passwordGroup.hidden = false;
+    passwordInput.required = true;
+
+    formMessage.textContent = "";
     memberModal.hidden = false;
+
     document.getElementById("firstName").focus();
 }
 
-// Close modal
-function closeModal() {
-    memberModal.hidden = true;
+function openEditModal(member) {
     memberForm.reset();
-    memberIdInput.value = "";
-    formMessage.textContent = "";
 
-    if (lastFocusedElement) {
-        lastFocusedElement.focus();
-    }
-}
-
-// Add member
-function openAddModal() {
-    memberForm.reset();
-    memberIdInput.value = "";
-    modalTitle.textContent = "Add New Member";
-    formMessage.textContent = "";
-    openModal();
-}
-
-// Edit member
-function openEditModal(id) {
-    const member = members.find(member => member.id === id);
-
-    if (!member) {
-        return;
-    }
+    lastFocusedElement = document.activeElement;
 
     memberIdInput.value = member.id;
 
@@ -354,19 +253,58 @@ function openEditModal(id) {
         member.email;
 
     document.getElementById("phone").value =
-        member.phone;
-
-    document.getElementById("memberStatus").value =
-        member.status;
+        member.phone || "";
 
     modalTitle.textContent = "Edit Member";
-    formMessage.textContent = "";
 
-    openModal();
+    passwordGroup.hidden = true;
+    passwordInput.required = false;
+    passwordInput.value = "";
+
+    formMessage.textContent = "";
+    memberModal.hidden = false;
+
+    document.getElementById("firstName").focus();
 }
 
-// Save member
-function handleMemberSubmit(event) {
+function closeModal() {
+    memberModal.hidden = true;
+
+    memberForm.reset();
+    formMessage.textContent = "";
+
+    if (lastFocusedElement) {
+        lastFocusedElement.focus();
+    }
+}
+
+async function sendMemberRequest(method, body) {
+    const response = await fetch("/api/admin/members", {
+        method,
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+    });
+
+    if (response.status === 401 || response.status === 403) {
+        throw new Error(
+            "You do not have permission to perform this action."
+        );
+    }
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            result.error || "Unable to complete the operation."
+        );
+    }
+
+    return result;
+}
+
+async function handleMemberSubmit(event) {
     event.preventDefault();
 
     const id = memberIdInput.value;
@@ -383,8 +321,7 @@ function handleMemberSubmit(event) {
     const phone =
         document.getElementById("phone").value.trim();
 
-    const status =
-        document.getElementById("memberStatus").value;
+    const password = passwordInput.value;
 
     if (!firstName || !lastName || !email) {
         formMessage.textContent =
@@ -392,115 +329,336 @@ function handleMemberSubmit(event) {
         return;
     }
 
-    // Check duplicate email
+    if (!id && password.length < 8) {
+        formMessage.textContent =
+            "Password must contain at least 8 characters.";
+        return;
+    }
+
     const duplicate = members.some(member =>
         member.email.toLowerCase() === email.toLowerCase() &&
-        String(member.id) !== id
+        member.id !== id
     );
 
     if (duplicate) {
         formMessage.textContent =
-            "A member with this email already exists.";
+            "An account with this email already exists.";
         return;
     }
 
-    if (id) {
-        const member = members.find(
-            member => String(member.id) === id
-        );
+    saveMemberBtn.disabled = true;
 
-        if (!member) {
-            return;
+    formMessage.textContent =
+        id ? "Updating member..." : "Creating member...";
+
+    try {
+        if (id) {
+            await sendMemberRequest("PUT", {
+                id,
+                firstName,
+                lastName,
+                email,
+                phone
+            });
+
+        } else {
+            await sendMemberRequest("POST", {
+                firstName,
+                lastName,
+                email,
+                phone,
+                password
+            });
         }
 
-        member.firstName = firstName;
-        member.lastName = lastName;
-        member.email = email;
-        member.phone = phone;
-        member.status = status;
+        closeModal();
+        await loadMembers();
 
-    } else {
-        const newId = members.length
-            ? Math.max(...members.map(member => member.id)) + 1
-            : 1001;
+        window.alert(
+            id
+                ? "Member updated successfully!"
+                : "Member created successfully!"
+        );
 
-        members.push({
-            id: newId,
-            firstName,
-            lastName,
-            email,
-            phone,
-            joined: getTodayString(),
-            status
-        });
+    } catch (error) {
+        formMessage.textContent = error.message;
+
+    } finally {
+        saveMemberBtn.disabled = false;
     }
-
-    saveMembers();
-    renderMembers();
-    closeModal();
 }
 
-// Toggle membership status
-function toggleMemberStatus(id) {
-    const member = members.find(member => member.id === id);
-
-    if (!member) {
-        return;
-    }
-
-    const newStatus =
-        member.status === "active" ? "inactive" : "active";
-
+async function updateStatus(member, status) {
     const confirmed = window.confirm(
-        `${newStatus === "inactive" ? "Deactivate" : "Activate"} ` +
-        `${member.firstName} ${member.lastName}?`
+        `Change ${member.firstName} ${member.lastName}'s status to ${status}?`
     );
 
     if (!confirmed) {
         return;
     }
 
-    member.status = newStatus;
+    try {
+        await sendMemberRequest("PATCH", {
+            id: member.id,
+            status
+        });
 
-    saveMembers();
-    renderMembers();
-}
+        await loadMembers();
 
-// View member loans
-function viewMemberLoans(id) {
-    const member = members.find(member => member.id === id);
-
-    if (!member) {
-        return;
-    }
-
-    const memberLoans = loadLoans().filter(loan =>
-        loanBelongsToMember(loan, member)
-    );
-
-    if (memberLoans.length === 0) {
         window.alert(
-            `${member.firstName} ${member.lastName} has no loan records.`
+            `Membership status changed to ${status}.`
         );
-        return;
+
+    } catch (error) {
+        window.alert(error.message);
     }
+}
 
-    const loanDetails = memberLoans.map(loan => {
-        const status =
-            loan.returnedDate === null ? "Active" : "Returned";
-
-        return `${loan.title} - ${status}`;
-    }).join("\n");
-
-    window.alert(
-        `Loans for ${member.firstName} ${member.lastName}:\n\n` +
-        loanDetails
+function toggleMemberStatus(member) {
+    updateStatus(
+        member,
+        member.status === "active" ? "Inactive" : "Active"
     );
 }
 
-// Event listeners
-document.getElementById("addMemberBtn")
-    .addEventListener("click", openAddModal);
+function toggleSuspension(member) {
+    updateStatus(
+        member,
+        member.status === "suspended" ? "Active" : "Suspended"
+    );
+}
+
+function createLoansModal() {
+    const modal = document.createElement("div");
+
+    modal.id = "loansModal";
+    modal.className = "modal";
+    modal.hidden = true;
+
+    modal.innerHTML = `
+        <div class="modal-content"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="loansModalTitle"
+             style="width: min(1100px, 95vw); max-width: 1100px;">
+
+            <div class="modal-header">
+                <h2 id="loansModalTitle">Borrowing History</h2>
+
+                <button type="button"
+                        id="closeLoansModalBtn"
+                        class="close-btn"
+                        aria-label="Close borrowing history">
+                    &times;
+                </button>
+            </div>
+
+            <div id="loansMemberInfo"></div>
+
+            <div id="loansStatistics"
+                 style="display: flex; flex-wrap: wrap; gap: 16px; margin: 20px 0;">
+            </div>
+
+            <div class="table-container"
+                 style="overflow-x: auto; max-height: 55vh; overflow-y: auto;">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Book</th>
+                            <th>Author</th>
+                            <th>Borrowed</th>
+                            <th>Due</th>
+                            <th>Returned</th>
+                            <th>Status</th>
+                            <th>Renewals</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="loansTable"></tbody>
+                </table>
+            </div>
+
+            <p id="loansMessage"
+               role="status"
+               aria-live="polite"></p>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById("closeLoansModalBtn")
+        .addEventListener("click", closeLoansModal);
+
+    modal.addEventListener("click", event => {
+        if (event.target === modal) {
+            closeLoansModal();
+        }
+    });
+
+    return modal;
+}
+
+function closeLoansModal() {
+    if (!loansModal) {
+        return;
+    }
+
+    loansRequestNumber++;
+    loansModal.hidden = true;
+
+    if (lastFocusedElement) {
+        lastFocusedElement.focus();
+    }
+}
+
+function addTextCell(row, value) {
+    const cell = document.createElement("td");
+
+    cell.textContent = value == null ? "N/A" : String(value);
+
+    row.appendChild(cell);
+}
+
+function addLoanStatistic(container, label, value) {
+    const card = document.createElement("div");
+
+    card.style.padding = "12px 18px";
+    card.style.border = "1px solid #ddd";
+    card.style.borderRadius = "8px";
+
+    const heading = document.createElement("div");
+    heading.textContent = label;
+    heading.style.fontSize = "13px";
+
+    const number = document.createElement("strong");
+    number.textContent = String(value);
+    number.style.fontSize = "22px";
+
+    card.append(heading, number);
+    container.appendChild(card);
+}
+
+function renderLoans(data) {
+    document.getElementById("loansModalTitle").textContent =
+        `Borrowing History — ${data.member.name}`;
+
+    const memberInfo = document.getElementById("loansMemberInfo");
+    memberInfo.replaceChildren();
+
+    const details = document.createElement("p");
+
+    details.textContent =
+        `Member ID: ${data.member.id} | ` +
+        `Email: ${data.member.email} | ` +
+        `Status: ${data.member.status}`;
+
+    memberInfo.appendChild(details);
+
+    const statistics = document.getElementById("loansStatistics");
+    statistics.replaceChildren();
+
+    addLoanStatistic(statistics, "Total Loans", data.totalLoans);
+    addLoanStatistic(statistics, "Active", data.activeLoans);
+    addLoanStatistic(statistics, "Overdue", data.overdueLoans);
+    addLoanStatistic(statistics, "Returned", data.returnedLoans);
+
+    const table = document.getElementById("loansTable");
+    table.replaceChildren();
+
+    for (const loan of data.loans) {
+        const row = document.createElement("tr");
+
+        addTextCell(row, loan.title);
+        addTextCell(row, loan.author);
+        addTextCell(row, formatDate(loan.borrowDate));
+        addTextCell(row, formatDate(loan.dueDate));
+        addTextCell(
+            row,
+            loan.returnDate ? formatDate(loan.returnDate) : "Not returned"
+        );
+
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+
+        badge.className =
+            `status-badge ${loan.status.toLowerCase()}`;
+
+        badge.textContent = loan.status;
+
+        statusCell.appendChild(badge);
+        row.appendChild(statusCell);
+
+        addTextCell(row, loan.renewalCount);
+
+        table.appendChild(row);
+    }
+
+    const message = document.getElementById("loansMessage");
+
+    message.textContent =
+        data.loans.length === 0
+            ? "This member has no borrowing history."
+            : "";
+}
+
+async function openLoansModal(member) {
+    if (!loansModal) {
+        loansModal = createLoansModal();
+    }
+
+    lastFocusedElement = document.activeElement;
+
+    loansModal.hidden = false;
+
+    document.getElementById("loansModalTitle").textContent =
+        `Borrowing History — ${member.firstName} ${member.lastName}`;
+
+    document.getElementById("loansMemberInfo").replaceChildren();
+    document.getElementById("loansStatistics").replaceChildren();
+    document.getElementById("loansTable").replaceChildren();
+
+    document.getElementById("loansMessage").textContent =
+        "Loading borrowing history...";
+
+    document.getElementById("closeLoansModalBtn").focus();
+
+    const requestNumber = ++loansRequestNumber;
+
+    try {
+        const response = await fetch(
+            `/api/admin/member-loans?memberID=${encodeURIComponent(member.id)}`,
+            { cache: "no-store" }
+        );
+
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = "index.html";
+            return;
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.error || "Unable to load borrowing history."
+            );
+        }
+
+        if (requestNumber !== loansRequestNumber) {
+            return;
+        }
+
+        renderLoans(data);
+
+    } catch (error) {
+        if (requestNumber === loansRequestNumber) {
+            document.getElementById("loansMessage").textContent =
+                error.message;
+        }
+    }
+}
+
+addMemberBtn.addEventListener("click", openAddModal);
 
 document.getElementById("closeModalBtn")
     .addEventListener("click", closeModal);
@@ -511,7 +669,6 @@ document.getElementById("cancelBtn")
 memberForm.addEventListener("submit", handleMemberSubmit);
 
 searchInput.addEventListener("input", renderMembers);
-
 statusFilter.addEventListener("change", renderMembers);
 
 memberModal.addEventListener("click", event => {
@@ -521,10 +678,15 @@ memberModal.addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !memberModal.hidden) {
+    if (event.key !== "Escape") {
+        return;
+    }
+
+    if (loansModal && !loansModal.hidden) {
+        closeLoansModal();
+    } else if (!memberModal.hidden) {
         closeModal();
     }
 });
 
-// Initialize page
-renderMembers();
+loadMembers();

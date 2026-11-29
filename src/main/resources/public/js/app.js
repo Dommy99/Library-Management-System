@@ -36,7 +36,13 @@ loginForm.addEventListener("submit", async function(event) {
             return;
         }
 
-        window.location.href = "dashboard.html";
+        if (result.roleID === 3) {
+            window.location.href = "admin.html";
+        } else if (result.roleID === 2) {
+            window.location.href = "admin.html";
+        } else {
+            window.location.href = "dashboard.html";
+        }
 
     } catch (error) {
         message.textContent = "Unable to connect to the server.";

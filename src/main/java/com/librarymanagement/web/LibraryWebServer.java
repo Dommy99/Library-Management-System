@@ -60,6 +60,21 @@ public final class LibraryWebServer {
                 new InetSocketAddress("127.0.0.1", port), 0
         );
 
+        server.createContext(
+                "/api/admin/dashboard",
+                new AdminDashboardHandler(LibraryWebServer::authorizeAdminDashboard)
+        );
+
+        server.createContext(
+                "/api/admin/members",
+                new AdminMembersHandler(LibraryWebServer::authorizeAdminDashboard)
+        );
+
+        server.createContext(
+                "/api/admin/member-loans",
+                new AdminMemberLoansHandler(LibraryWebServer::authorizeAdminDashboard)
+        );
+
         server.createContext("/api/health", LibraryWebServer::health);
         server.createContext("/api/books", LibraryWebServer::books);
         server.createContext("/api/register", LibraryWebServer::register);
@@ -405,6 +420,12 @@ public final class LibraryWebServer {
         }
 
         return session;
+    }
+
+    private static boolean authorizeAdminDashboard(HttpExchange x)
+            throws IOException {
+
+        return requireAdmin(x) != null;
     }
 
     private static Session requireAdmin(HttpExchange x) throws IOException {
