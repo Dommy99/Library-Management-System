@@ -1,69 +1,10 @@
-// Library Management System
-// My Borrowed Books
+let loans = [];
 
-const STORAGE_KEY = "libraryDemoLoansV1";
-
-// Sample loan data
-const sampleLoans = [
-    {
-        id: 1,
-        title: "Harry Potter and the Sorcerer's Stone",
-        author: "J.K. Rowling",
-        borrowedDate: "2026-10-15",
-        dueDate: "2026-11-15",
-        returnedDate: null
-    },
-    {
-        id: 2,
-        title: "Sapiens",
-        author: "Yuval Noah Harari",
-        borrowedDate: "2026-10-01",
-        dueDate: "2026-10-29",
-        returnedDate: null
-    },
-    {
-        id: 3,
-        title: "The Great Gatsby",
-        author: "F. Scott Fitzgerald",
-        borrowedDate: "2026-09-01",
-        dueDate: "2026-09-29",
-        returnedDate: "2026-09-20"
-    }
-];
-
-// Load saved loans or initialize sample data
-function loadLoans() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-
-    if (saved !== null) {
-        try {
-            const parsed = JSON.parse(saved);
-
-            if (Array.isArray(parsed)) {
-                return parsed;
-            }
-        } catch (error) {
-            console.error("Unable to load saved loans:", error);
-        }
-    }
-
-    return sampleLoans.map(loan => ({ ...loan }));
-}
-
-let loans = loadLoans();
-
-// Save loans
-function saveLoans() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(loans));
-}
-
-// Parse dates as local calendar dates
 function parseDate(dateString) {
     const [year, month, day] = dateString.split("-").map(Number);
     return new Date(year, month - 1, day);
 }
 
-// Format dates
 function formatDate(dateString) {
     if (!dateString) {
         return "Not Returned";
@@ -76,10 +17,8 @@ function formatDate(dateString) {
     });
 }
 
-// Get today's date without time
 function getToday() {
     const today = new Date();
-
     return new Date(
         today.getFullYear(),
         today.getMonth(),
@@ -87,94 +26,114 @@ function getToday() {
     );
 }
 
-// Determine whether a loan is overdue
 function isOverdue(loan) {
-    return (
-        loan.returnedDate === null &&
-        parseDate(loan.dueDate) < getToday()
-    );
+    return !loan.returnedDate && parseDate(loan.dueDate) < getToday();
 }
 
-// Display current loans
-function displayCurrentLoans() {
+async function loadLoans() {
+    try {
+        const response = await fetch("/api/my-books", {
+            cache: "no-store"
+        });
 
+        if (response.status === 401) {
+            window.location.href = "index.html";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Unable to load your borrowed books.");
+        }
+
+        loans = await response.json();
+
+        renderPage();
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message);
+    }
+}
+
+function displayCurrentLoans() {
     const container = document.getElementById("currentLoans");
     const emptyMessage = document.getElementById("emptyLoans");
 
     container.replaceChildren();
 
-    const currentLoans = loans.filter(
-        loan => loan.returnedDate === null
-    );
+    const currentLoans = loans.filter(loan => !loan.returnedDate);
 
     emptyMessage.hidden = currentLoans.length !== 0;
 
     currentLoans.forEach(loan => {
-
         const card = document.createElement("article");
         card.className = "loan-card";
 
         const title = document.createElement("h3");
         title.textContent = loan.title;
 
-        const author = document.createElement("p");
-        author.textContent = `By ${loan.author}`;
-
         const borrowed = document.createElement("p");
-        borrowed.textContent =
-            `Borrowed: ${formatDate(loan.borrowedDate)}`;
+        borrowed.textContent = `Borrowed: ${formatDate(loan.borrowedDate)}`;
 
         const due = document.createElement("p");
-        due.textContent =
-            `Due Date: ${formatDate(loan.dueDate)}`;
+        due.textContent = `Due Date: ${formatDate(loan.dueDate)}`;
 
         const status = document.createElement("span");
         status.className = isOverdue(loan)
             ? "loan-status overdue"
             : "loan-status on-time";
 
-        status.textContent = isOverdue(loan)
-            ? "Overdue"
-            : "On Time";
+        status.textContent = isOverdue(loan) ? "Overdue" : "On Time";
 
-        const button = document.createElement("button");
-        button.className = "return-button";
-        button.type = "button";
-        button.textContent = "Return Book";
+        const renewals = document.createElement("p");
+        renewals.textContent =
+            `Renewals Remaining: ${loan.renewalsRemaining}`;
 
-        button.addEventListener("click", () => {
-            returnBook(loan.id);
+        const returnButton = document.createElement("button");
+        returnButton.className = "return-button";
+        returnButton.type = "button";
+        returnButton.textContent = "Return Book";
+
+        returnButton.addEventListener("click", () => {
+            returnBook(loan);
+        });
+
+        const renewButton = document.createElement("button");
+        renewButton.className = "return-button";
+        renewButton.type = "button";
+        renewButton.textContent = "Renew Book";
+
+        renewButton.disabled =
+            loan.renewalsRemaining <= 0 ||
+            parseDate(loan.dueDate) <= getToday();
+
+        renewButton.addEventListener("click", () => {
+            renewBook(loan);
         });
 
         card.append(
             title,
-            author,
             borrowed,
             due,
             status,
-            button
+            renewals,
+            returnButton,
+            renewButton
         );
 
         container.appendChild(card);
     });
 }
 
-// Display borrowing history
 function displayHistory() {
-
     const table = document.getElementById("historyTable");
     const emptyMessage = document.getElementById("emptyHistory");
 
     table.replaceChildren();
 
-    const returnedLoans = loans.filter(
-        loan => loan.returnedDate !== null
-    );
+    emptyMessage.hidden = loans.length !== 0;
 
-    emptyMessage.hidden = returnedLoans.length !== 0;
-
-    returnedLoans.forEach(loan => {
-
+    loans.forEach(loan => {
         const row = document.createElement("tr");
 
         const title = document.createElement("td");
@@ -187,8 +146,15 @@ function displayHistory() {
         returned.textContent = formatDate(loan.returnedDate);
 
         const status = document.createElement("td");
-        status.className = "returned-status";
-        status.textContent = "Returned";
+
+        if (loan.returnedDate) {
+            status.textContent = "Returned";
+            status.className = "returned-status";
+        } else if (isOverdue(loan)) {
+            status.textContent = "Overdue";
+        } else {
+            status.textContent = "Borrowed";
+        }
 
         row.append(title, borrowed, returned, status);
 
@@ -196,17 +162,9 @@ function displayHistory() {
     });
 }
 
-// Update summary cards
 function updateSummary() {
-
-    const currentLoans = loans.filter(
-        loan => loan.returnedDate === null
-    );
-
-    const returnedLoans = loans.filter(
-        loan => loan.returnedDate !== null
-    );
-
+    const currentLoans = loans.filter(loan => !loan.returnedDate);
+    const returnedLoans = loans.filter(loan => loan.returnedDate);
     const overdueLoans = currentLoans.filter(isOverdue);
 
     document.getElementById("borrowedCount").textContent =
@@ -219,17 +177,7 @@ function updateSummary() {
         returnedLoans.length;
 }
 
-// Simulate returning a book
-function returnBook(loanId) {
-
-    const loan = loans.find(
-        item => item.id === loanId
-    );
-
-    if (!loan || loan.returnedDate !== null) {
-        return;
-    }
-
+async function returnBook(loan) {
     const confirmed = window.confirm(
         `Return "${loan.title}"?`
     );
@@ -238,24 +186,71 @@ function returnBook(loanId) {
         return;
     }
 
-    const today = new Date();
+    try {
+        const response = await fetch("/api/return", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                bookCopyID: loan.bookCopyID
+            })
+        });
 
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
+        const result = await response.json();
 
-    loan.returnedDate = `${year}-${month}-${day}`;
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to return book.");
+        }
 
-    saveLoans();
-    renderPage();
+        alert("Book returned successfully!");
+
+        await loadLoans();
+
+    } catch (error) {
+        alert(error.message);
+    }
 }
 
-// Refresh all sections
+async function renewBook(loan) {
+    const confirmed = window.confirm(
+        `Renew "${loan.title}" for another 21 days?`
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/renew", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                bookCopyID: loan.bookCopyID
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to renew book.");
+        }
+
+        alert("Book renewed successfully!");
+
+        await loadLoans();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
 function renderPage() {
     displayCurrentLoans();
     displayHistory();
     updateSummary();
 }
 
-// Initial page load
-renderPage();
+loadLoans();

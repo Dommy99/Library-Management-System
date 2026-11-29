@@ -1,34 +1,46 @@
 package com.librarymanagement.web;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.librarymanagement.database.DatabaseConnection;
 import com.librarymanagement.models.Book;
 import com.librarymanagement.models.BookCopy;
+import com.librarymanagement.models.BorrowTransaction;
 import com.librarymanagement.models.Genre;
 import com.librarymanagement.models.LibraryUser;
 import com.librarymanagement.models.Member;
-import com.librarymanagement.services.BookService;
 import com.librarymanagement.services.BookCopyService;
+import com.librarymanagement.services.BookService;
+import com.librarymanagement.services.BorrowTransactionService;
 import com.librarymanagement.services.GenreService;
 import com.librarymanagement.services.MemberService;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class LibraryWebServer {
+
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final Map<String, Session> SESSIONS = new ConcurrentHashMap<>();
+    private static final long SESSION_SECONDS = 8 * 60 * 60;
+
+    private record Session(String userID, String memberID, Instant expiresAt) {}
 
     private LibraryWebServer() {}
 
@@ -42,6 +54,12 @@ public final class LibraryWebServer {
         server.createContext("/api/books", LibraryWebServer::books);
         server.createContext("/api/register", LibraryWebServer::register);
         server.createContext("/api/login", LibraryWebServer::login);
+        server.createContext("/api/logout", LibraryWebServer::logout);
+        server.createContext("/api/me", LibraryWebServer::me);
+        server.createContext("/api/borrow", LibraryWebServer::borrow);
+        server.createContext("/api/return", LibraryWebServer::returnBook);
+        server.createContext("/api/renew", LibraryWebServer::renew);
+        server.createContext("/api/my-books", LibraryWebServer::myBooks);
 
         server.createContext(
                 "/api/",
@@ -59,29 +77,17 @@ public final class LibraryWebServer {
 
     private static void register(HttpExchange x) throws IOException {
 
-        if (!"/api/register".equals(x.getRequestURI().getPath())) {
-            sendJson(x, 404, "{\"error\":\"Unknown endpoint\"}");
-            return;
-        }
-
-        if (!"POST".equals(x.getRequestMethod())) {
-            x.getResponseHeaders().set("Allow", "POST");
-            sendJson(x, 405, "{\"error\":\"POST only\"}");
+        if (!requireMethod(x, "/api/register", "POST")) {
             return;
         }
 
         try {
 
-            String body = new String(
-                    x.getRequestBody().readAllBytes(),
-                    StandardCharsets.UTF_8
-            );
+            JsonObject json = readJson(x);
 
-            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
-
-            String fullName = json.get("fullName").getAsString().trim();
-            String email = json.get("email").getAsString().trim();
-            String password = json.get("password").getAsString();
+            String fullName = requiredString(json, "fullName").trim();
+            String email = requiredString(json, "email").trim();
+            String password = requiredString(json, "password");
 
             if (fullName.isBlank() || email.isBlank() || password.length() < 8) {
                 sendJson(x, 400, "{\"error\":\"Invalid registration information.\"}");
@@ -104,7 +110,7 @@ public final class LibraryWebServer {
             user.setPasswordHash(password);
 
             Member member = new Member();
-            member.setMaxBooksAllowed(5);
+            member.setMaxBooksAllowed(4);
 
             new MemberService().registerMember(user, member);
 
@@ -118,7 +124,7 @@ public final class LibraryWebServer {
 
             System.err.println("Registration failed: " + e);
 
-            if (e.getErrorCode() == 2601 || e.getErrorCode() == 2627) {
+            if (isDuplicate(e)) {
                 sendJson(
                         x,
                         409,
@@ -137,43 +143,65 @@ public final class LibraryWebServer {
 
     private static void login(HttpExchange x) throws IOException {
 
-        if (!"/api/login".equals(x.getRequestURI().getPath())) {
-            sendJson(x, 404, "{\"error\":\"Unknown endpoint\"}");
-            return;
-        }
-
-        if (!"POST".equals(x.getRequestMethod())) {
-            x.getResponseHeaders().set("Allow", "POST");
-            sendJson(x, 405, "{\"error\":\"POST only\"}");
+        if (!requireMethod(x, "/api/login", "POST")) {
             return;
         }
 
         try {
 
-            String body = new String(
-                    x.getRequestBody().readAllBytes(),
-                    StandardCharsets.UTF_8
-            );
+            JsonObject json = readJson(x);
 
-            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
-
-            String username = json.get("username").getAsString().trim();
-            String password = json.get("password").getAsString();
+            String username = requiredString(json, "username").trim();
+            String password = requiredString(json, "password");
 
             if (username.isBlank() || password.isBlank()) {
                 sendJson(x, 400, "{\"error\":\"Email and password are required.\"}");
                 return;
             }
 
-            LibraryUser user = new MemberService().loginMember(
-                    username,
-                    password
-            );
+            MemberService service = new MemberService();
+            LibraryUser user = service.loginMember(username, password);
 
             if (user == null) {
                 sendJson(x, 401, "{\"error\":\"Invalid email or password.\"}");
                 return;
             }
+
+            String memberID = service.getMemberIDByUserID(user.getUserID());
+
+            if (memberID == null) {
+                sendJson(x, 403, "{\"error\":\"This account is not registered as a library member.\"}");
+                return;
+            }
+
+            String previousToken = sessionToken(x);
+
+            if (previousToken != null) {
+                SESSIONS.remove(previousToken);
+            }
+
+            byte[] tokenBytes = new byte[32];
+            RANDOM.nextBytes(tokenBytes);
+
+            String token = Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString(tokenBytes);
+
+            SESSIONS.put(
+                    token,
+                    new Session(
+                            user.getUserID(),
+                            memberID,
+                            Instant.now().plusSeconds(SESSION_SECONDS)
+                    )
+            );
+
+            x.getResponseHeaders().add(
+                    "Set-Cookie",
+                    "librarySession=" + token
+                            + "; HttpOnly; SameSite=Strict; Path=/; Max-Age="
+                            + SESSION_SECONDS
+            );
 
             sendJson(x, 200, "{\"message\":\"Login successful.\"}");
 
@@ -191,6 +219,392 @@ public final class LibraryWebServer {
             System.err.println("Login failed: " + e);
             sendJson(x, 500, "{\"error\":\"Unable to sign in right now.\"}");
         }
+    }
+
+    private static void logout(HttpExchange x) throws IOException {
+
+        if (!requireMethod(x, "/api/logout", "POST")) {
+            return;
+        }
+
+        String token = sessionToken(x);
+
+        if (token != null) {
+            SESSIONS.remove(token);
+        }
+
+        x.getResponseHeaders().add(
+                "Set-Cookie",
+                "librarySession=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
+        );
+
+        sendJson(x, 200, "{\"message\":\"Logged out successfully.\"}");
+    }
+
+    private static void me(HttpExchange x) throws IOException {
+
+        if (!requireMethod(x, "/api/me", "GET")) {
+            return;
+        }
+
+        Session session = requireSession(x);
+
+        if (session == null) {
+            return;
+        }
+
+        sendJson(
+                x,
+                200,
+                "{\"memberID\":" + q(session.memberID())
+                        + ",\"userID\":" + q(session.userID()) + "}"
+        );
+    }
+
+    private static void borrow(HttpExchange x) throws IOException {
+
+        if (!requireMethod(x, "/api/borrow", "POST")) {
+            return;
+        }
+
+        Session session = requireSession(x);
+
+        if (session == null) {
+            return;
+        }
+
+        try {
+
+            JsonObject json = readJson(x);
+            String bookID = requiredString(json, "bookID").trim();
+
+            if (bookID.isBlank()) {
+                sendJson(x, 400, "{\"error\":\"Book ID is required.\"}");
+                return;
+            }
+
+            String copyID = null;
+
+            try (Connection connection = DatabaseConnection.getConnection();
+                 PreparedStatement statement = connection.prepareStatement(
+                         "SELECT TOP 1 bookCopyID FROM BookCopy "
+                                 + "WHERE bookID = ? AND availabilityStatus = 'Available' "
+                                 + "ORDER BY bookCopyID"
+                 )) {
+
+                statement.setString(1, bookID);
+
+                try (ResultSet results = statement.executeQuery()) {
+                    if (results.next()) {
+                        copyID = results.getString("bookCopyID");
+                    }
+                }
+            }
+
+            if (copyID == null) {
+                sendJson(x, 409, "{\"error\":\"No available copies of this book.\"}");
+                return;
+            }
+
+            String transactionID = new BorrowTransactionService()
+                    .checkoutBook(copyID, session.memberID());
+
+            sendJson(
+                    x,
+                    201,
+                    "{\"message\":\"Book borrowed successfully.\","
+                            + "\"transactionID\":" + q(transactionID) + "}"
+            );
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+
+            sendJson(x, 400, "{\"error\":" + q(e.getMessage()) + "}");
+
+        } catch (SQLException e) {
+
+            System.err.println("Borrow failed: " + e);
+            sendJson(x, 500, "{\"error\":\"Unable to borrow book.\"}");
+        }
+    }
+
+    private static void returnBook(HttpExchange x) throws IOException {
+
+        if (!requireMethod(x, "/api/return", "POST")) {
+            return;
+        }
+
+        Session session = requireSession(x);
+
+        if (session == null) {
+            return;
+        }
+
+        try {
+
+            String bookCopyID = requiredString(
+                    readJson(x),
+                    "bookCopyID"
+            ).trim();
+
+            if (!ownsActiveLoan(session.memberID(), bookCopyID)) {
+                sendJson(
+                        x,
+                        403,
+                        "{\"error\":\"You do not have an active loan for this book.\"}"
+                );
+                return;
+            }
+
+            new BorrowTransactionService().returnBook(bookCopyID);
+
+            sendJson(x, 200, "{\"message\":\"Book returned successfully.\"}");
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+
+            sendJson(x, 400, "{\"error\":" + q(e.getMessage()) + "}");
+
+        } catch (SQLException e) {
+
+            System.err.println("Return failed: " + e);
+            sendJson(x, 500, "{\"error\":\"Unable to return book.\"}");
+        }
+    }
+
+    private static void renew(HttpExchange x) throws IOException {
+
+        if (!requireMethod(x, "/api/renew", "POST")) {
+            return;
+        }
+
+        Session session = requireSession(x);
+
+        if (session == null) {
+            return;
+        }
+
+        try {
+
+            String bookCopyID = requiredString(
+                    readJson(x),
+                    "bookCopyID"
+            ).trim();
+
+            if (!ownsActiveLoan(session.memberID(), bookCopyID)) {
+                sendJson(
+                        x,
+                        403,
+                        "{\"error\":\"You do not have an active loan for this book.\"}"
+                );
+                return;
+            }
+
+            new BorrowTransactionService().renewBook(bookCopyID);
+
+            sendJson(x, 200, "{\"message\":\"Book renewed successfully.\"}");
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+
+            sendJson(x, 400, "{\"error\":" + q(e.getMessage()) + "}");
+
+        } catch (SQLException e) {
+
+            System.err.println("Renewal failed: " + e);
+            sendJson(x, 500, "{\"error\":\"Unable to renew book.\"}");
+        }
+    }
+
+    private static void myBooks(HttpExchange x) throws IOException {
+
+        if (!requireMethod(x, "/api/my-books", "GET")) {
+            return;
+        }
+
+        Session session = requireSession(x);
+
+        if (session == null) {
+            return;
+        }
+
+        try {
+
+            List<BorrowTransaction> transactions =
+                    new BorrowTransactionService()
+                            .getBorrowingHistoryByMember(session.memberID());
+
+            StringBuilder json = new StringBuilder("[");
+            boolean first = true;
+
+            for (BorrowTransaction transaction : transactions) {
+
+                if (!first) {
+                    json.append(',');
+                }
+
+                first = false;
+
+                json.append('{')
+                        .append("\"transactionID\":")
+                        .append(q(transaction.getTransactionID())).append(',')
+                        .append("\"bookCopyID\":")
+                        .append(q(transaction.getBookCopyID())).append(',')
+                        .append("\"title\":")
+                        .append(q(transaction.getBookTitle())).append(',')
+                        .append("\"borrowedDate\":")
+                        .append(q(transaction.getBorrowDate().toString())).append(',')
+                        .append("\"dueDate\":")
+                        .append(q(transaction.getDueDate().toString())).append(',')
+                        .append("\"returnedDate\":")
+                        .append(transaction.getReturnDate() == null
+                                ? "null"
+                                : q(transaction.getReturnDate().toString()))
+                        .append(',')
+                        .append("\"status\":")
+                        .append(q(transaction.getTransactionStatus())).append(',')
+                        .append("\"renewalsRemaining\":")
+                        .append(transaction.getRenewalsRemaining()).append(',')
+                        .append("\"fineAmount\":")
+                        .append(transaction.getFineAmount() == null
+                                ? "0"
+                                : transaction.getFineAmount())
+                        .append('}');
+            }
+
+            sendJson(x, 200, json.append(']').toString());
+
+        } catch (SQLException e) {
+
+            System.err.println("Borrowing history failed: " + e);
+            sendJson(x, 500, "{\"error\":\"Unable to load borrowing history.\"}");
+        }
+    }
+
+    private static boolean ownsActiveLoan(String memberID, String bookCopyID)
+            throws SQLException {
+
+        if (bookCopyID == null || bookCopyID.isBlank()) {
+            return false;
+        }
+
+        String sql = "SELECT COUNT(*) FROM BorrowTransaction "
+                + "WHERE memberID = ? AND bookCopyID = ? AND returnDate IS NULL";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, memberID);
+            statement.setString(2, bookCopyID);
+
+            try (ResultSet results = statement.executeQuery()) {
+                return results.next() && results.getInt(1) > 0;
+            }
+        }
+    }
+
+    private static Session requireSession(HttpExchange x) throws IOException {
+
+        Session session = currentSession(x);
+
+        if (session == null) {
+            sendJson(
+                    x,
+                    401,
+                    "{\"error\":\"Please sign in to continue.\"}"
+            );
+        }
+
+        return session;
+    }
+
+    private static Session currentSession(HttpExchange x) {
+
+        String token = sessionToken(x);
+
+        if (token == null) {
+            return null;
+        }
+
+        Session session = SESSIONS.get(token);
+
+        if (session == null) {
+            return null;
+        }
+
+        if (Instant.now().isAfter(session.expiresAt())) {
+            SESSIONS.remove(token);
+            return null;
+        }
+
+        return session;
+    }
+
+    private static String sessionToken(HttpExchange x) {
+
+        String cookies = x.getRequestHeaders().getFirst("Cookie");
+
+        if (cookies == null) {
+            return null;
+        }
+
+        for (String cookie : cookies.split(";")) {
+
+            String trimmed = cookie.trim();
+
+            if (trimmed.startsWith("librarySession=")) {
+                return trimmed.substring("librarySession=".length());
+            }
+        }
+
+        return null;
+    }
+
+    private static JsonObject readJson(HttpExchange x) throws IOException {
+
+        String body = new String(
+                x.getRequestBody().readAllBytes(),
+                StandardCharsets.UTF_8
+        );
+
+        return JsonParser.parseString(body).getAsJsonObject();
+    }
+
+    private static String requiredString(JsonObject json, String key) {
+
+        if (!json.has(key) || json.get(key).isJsonNull()) {
+            throw new IllegalArgumentException("Missing field: " + key);
+        }
+
+        return json.get(key).getAsString();
+    }
+
+    private static boolean requireMethod(
+            HttpExchange x,
+            String path,
+            String method
+    ) throws IOException {
+
+        if (!path.equals(x.getRequestURI().getPath())) {
+            sendJson(x, 404, "{\"error\":\"Unknown endpoint\"}");
+            return false;
+        }
+
+        if (!method.equals(x.getRequestMethod())) {
+
+            x.getResponseHeaders().set("Allow", method);
+
+            sendJson(
+                    x,
+                    405,
+                    "{\"error\":" + q(method + " only") + "}"
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private static boolean isDuplicate(SQLException e) {
+        return e.getErrorCode() == 2601 || e.getErrorCode() == 2627;
     }
 
     private static void health(HttpExchange x) throws IOException {
@@ -330,17 +744,12 @@ public final class LibraryWebServer {
 
         try {
 
-            String body = new String(
-                    x.getRequestBody().readAllBytes(),
-                    StandardCharsets.UTF_8
-            );
+            JsonObject json = readJson(x);
 
-            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
-
-            String title = json.get("title").getAsString().trim();
-            String author = json.get("author").getAsString().trim();
-            String isbn = json.get("isbn").getAsString().trim();
-            String genreID = json.get("genreID").getAsString().trim();
+            String title = requiredString(json, "title").trim();
+            String author = requiredString(json, "author").trim();
+            String isbn = requiredString(json, "isbn").trim();
+            String genreID = requiredString(json, "genreID").trim();
             int copies = json.get("copies").getAsInt();
 
             if (title.isBlank() ||
@@ -417,8 +826,8 @@ public final class LibraryWebServer {
                     sendJson(
                             x,
                             201,
-                            "{\"message\":\"Book added successfully.\",\"id\":" +
-                                    q(bookID) + "}"
+                            "{\"message\":\"Book added successfully.\",\"id\":"
+                                    + q(bookID) + "}"
                     );
 
                 } catch (Exception e) {
@@ -432,32 +841,20 @@ public final class LibraryWebServer {
 
             System.err.println("Add book failed: " + e);
 
-            if (e.getErrorCode() == 2601 || e.getErrorCode() == 2627) {
-
+            if (isDuplicate(e)) {
                 sendJson(
                         x,
                         409,
                         "{\"error\":\"A book with this ISBN already exists.\"}"
                 );
-
             } else {
-
-                sendJson(
-                        x,
-                        500,
-                        "{\"error\":\"Unable to add book.\"}"
-                );
+                sendJson(x, 500, "{\"error\":\"Unable to add book.\"}");
             }
 
         } catch (Exception e) {
 
             System.err.println("Add book failed: " + e);
-
-            sendJson(
-                    x,
-                    400,
-                    "{\"error\":\"Invalid book information.\"}"
-            );
+            sendJson(x, 400, "{\"error\":\"Invalid book information.\"}");
         }
     }
 
@@ -465,18 +862,13 @@ public final class LibraryWebServer {
 
         try {
 
-            String body = new String(
-                    x.getRequestBody().readAllBytes(),
-                    StandardCharsets.UTF_8
-            );
+            JsonObject json = readJson(x);
 
-            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
-
-            String bookID = json.get("id").getAsString().trim();
-            String title = json.get("title").getAsString().trim();
-            String author = json.get("author").getAsString().trim();
-            String isbn = json.get("isbn").getAsString().trim();
-            String genreID = json.get("genreID").getAsString().trim();
+            String bookID = requiredString(json, "id").trim();
+            String title = requiredString(json, "title").trim();
+            String author = requiredString(json, "author").trim();
+            String isbn = requiredString(json, "isbn").trim();
+            String genreID = requiredString(json, "genreID").trim();
 
             if (bookID.isBlank() ||
                     title.isBlank() ||
@@ -503,42 +895,22 @@ public final class LibraryWebServer {
 
             new BookService().updateBook(book);
 
-            sendJson(
-                    x,
-                    200,
-                    "{\"message\":\"Book updated successfully.\"}"
-            );
+            sendJson(x, 200, "{\"message\":\"Book updated successfully.\"}");
 
         } catch (SQLException e) {
 
             System.err.println("Update book failed: " + e);
 
-            if (e.getErrorCode() == 2601 || e.getErrorCode() == 2627) {
-
-                sendJson(
-                        x,
-                        409,
-                        "{\"error\":\"This ISBN is already in use.\"}"
-                );
-
+            if (isDuplicate(e)) {
+                sendJson(x, 409, "{\"error\":\"This ISBN is already in use.\"}");
             } else {
-
-                sendJson(
-                        x,
-                        500,
-                        "{\"error\":\"Unable to update book.\"}"
-                );
+                sendJson(x, 500, "{\"error\":\"Unable to update book.\"}");
             }
 
         } catch (Exception e) {
 
             System.err.println("Update book failed: " + e);
-
-            sendJson(
-                    x,
-                    400,
-                    "{\"error\":\"Invalid book information.\"}"
-            );
+            sendJson(x, 400, "{\"error\":\"Invalid book information.\"}");
         }
     }
 
@@ -546,13 +918,8 @@ public final class LibraryWebServer {
 
         try {
 
-            String body = new String(
-                    x.getRequestBody().readAllBytes(),
-                    StandardCharsets.UTF_8
-            );
-
-            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
-            String bookID = json.get("id").getAsString().trim();
+            JsonObject json = readJson(x);
+            String bookID = requiredString(json, "id").trim();
 
             if (bookID.isBlank()) {
                 sendJson(x, 400, "{\"error\":\"Book ID is required.\"}");
@@ -566,11 +933,11 @@ public final class LibraryWebServer {
                 try {
 
                     String check =
-                            "SELECT COUNT(*) FROM BookCopy bc " +
-                                    "WHERE bc.bookID = ? AND (" +
-                                    "bc.availabilityStatus <> 'Available' OR " +
-                                    "EXISTS (SELECT 1 FROM BorrowTransaction bt " +
-                                    "WHERE bt.bookCopyID = bc.bookCopyID))";
+                            "SELECT COUNT(*) FROM BookCopy bc "
+                                    + "WHERE bc.bookID = ? AND ("
+                                    + "bc.availabilityStatus <> 'Available' OR "
+                                    + "EXISTS (SELECT 1 FROM BorrowTransaction bt "
+                                    + "WHERE bt.bookCopyID = bc.bookCopyID))";
 
                     try (PreparedStatement statement =
                                  connection.prepareStatement(check)) {
@@ -596,21 +963,19 @@ public final class LibraryWebServer {
                         }
                     }
 
-                    String deleteCopies =
-                            "DELETE FROM BookCopy WHERE bookID = ?";
-
                     try (PreparedStatement statement =
-                                 connection.prepareStatement(deleteCopies)) {
+                                 connection.prepareStatement(
+                                         "DELETE FROM BookCopy WHERE bookID = ?"
+                                 )) {
 
                         statement.setString(1, bookID);
                         statement.executeUpdate();
                     }
 
-                    String deleteBook =
-                            "DELETE FROM Book WHERE bookID = ?";
-
                     try (PreparedStatement statement =
-                                 connection.prepareStatement(deleteBook)) {
+                                 connection.prepareStatement(
+                                         "DELETE FROM Book WHERE bookID = ?"
+                                 )) {
 
                         statement.setString(1, bookID);
 
@@ -618,23 +983,14 @@ public final class LibraryWebServer {
 
                             connection.rollback();
 
-                            sendJson(
-                                    x,
-                                    404,
-                                    "{\"error\":\"Book not found.\"}"
-                            );
-
+                            sendJson(x, 404, "{\"error\":\"Book not found.\"}");
                             return;
                         }
                     }
 
                     connection.commit();
 
-                    sendJson(
-                            x,
-                            200,
-                            "{\"message\":\"Book deleted successfully.\"}"
-                    );
+                    sendJson(x, 200, "{\"message\":\"Book deleted successfully.\"}");
 
                 } catch (SQLException e) {
 
@@ -646,22 +1002,12 @@ public final class LibraryWebServer {
         } catch (SQLException e) {
 
             System.err.println("Delete book failed: " + e);
-
-            sendJson(
-                    x,
-                    500,
-                    "{\"error\":\"Unable to delete book.\"}"
-            );
+            sendJson(x, 500, "{\"error\":\"Unable to delete book.\"}");
 
         } catch (Exception e) {
 
             System.err.println("Delete book failed: " + e);
-
-            sendJson(
-                    x,
-                    400,
-                    "{\"error\":\"Invalid book information.\"}"
-            );
+            sendJson(x, 400, "{\"error\":\"Invalid book information.\"}");
         }
     }
 
@@ -709,12 +1055,7 @@ public final class LibraryWebServer {
                 return;
             }
 
-            send(
-                    x,
-                    200,
-                    contentType,
-                    resource.readAllBytes()
-            );
+            send(x, 200, contentType, resource.readAllBytes());
         }
     }
 

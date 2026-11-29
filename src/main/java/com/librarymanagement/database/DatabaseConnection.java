@@ -8,7 +8,7 @@ import java.sql.SQLException;
 public class DatabaseConnection {
 
     private static final String DEFAULT_URL =
-            "jdbc:sqlserver://localhost\\SQLEXPRESS;"
+            "jdbc:sqlserver://localhost:1433;"
           + "databaseName=LibraryManagementSystem;"
           + "integratedSecurity=true;"
           + "encrypt=true;"

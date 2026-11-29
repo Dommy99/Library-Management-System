@@ -78,21 +78,21 @@
                 <div class="stat-card">
                     <div class="stat-icon">📖</div>
                     <h3>My Borrowed Books</h3>
-                    <p class="stat-number">—</p>
+                    <p class="stat-number" id="borrowedBooks">Loading...</p>
                     <span>Currently checked out</span>
                 </div>
 
                 <div class="stat-card">
                     <div class="stat-icon">📅</div>
                     <h3>Due Soon</h3>
-                    <p class="stat-number">—</p>
+                    <p class="stat-number" id="dueSoonBooks">Loading...</p>
                     <span>Books due within 7 days</span>
                 </div>
 
                 <div class="stat-card">
                     <div class="stat-icon">⚠️</div>
                     <h3>Overdue Books</h3>
-                    <p class="stat-number">—</p>
+                    <p class="stat-number" id="overdueBooks">Loading...</p>
                     <span>Books past their due date</span>
                 </div>
 
@@ -115,9 +115,7 @@
 
                     <tbody id="recentActivity">
                     <tr>
-                        <td colspan="4">
-                            Borrowing activity will appear here once account history is connected.
-                        </td>
+                        <td colspan="4">Loading recent activity...</td>
                     </tr>
                     </tbody>
                 </table>
@@ -126,7 +124,7 @@
 
         <footer class="dashboard-footer">
             <p>Library Management System | Student Project</p>
-            <p>Book availability is retrieved from the library database.</p>
+            <p>Dashboard information is retrieved from the library database.</p>
         </footer>
 
     </main>
