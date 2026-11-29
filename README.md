@@ -97,7 +97,7 @@ Replace `YOUR_PASSWORD` with the password for your SQL Server instance.
 
 The database must contain the required application tables and data before starting the application.
 
-Note: `database/schema.sql` contains the original starter SQLite schema and is not the current SQL Server database schema.
+Note: `database/schema.sql` contains the current Microsoft SQL Server schema. Run it before `database/seed.sql` when initializing a new database.
 
 ## Running the Application
 
@@ -134,6 +134,58 @@ Visit:
 http://localhost:8080/api/health
 
 A successful response should indicate that the application is connected to the database.
+
+## Quick Setup (Windows and macOS)
+
+Requirements: Java 21, Maven, Docker Desktop, and Git.
+
+1. Clone the repository and open the project directory.
+2. Start Docker Desktop.
+3. Run: docker compose up -d
+4. Initialize the database using the instructions below.
+5. Configure LIBRARY_DB_URL.
+6. Run: mvn clean compile
+7. Run: mvn exec:java
+8. Open the application at localhost:8080/index.html.
+
+### Initialize the Database
+
+On macOS, run:
+
+    ./scripts/init-database.sh
+
+On Windows, open Git Bash and run:
+
+    bash scripts/init-database.sh
+
+The script creates the database, tables, and sample records.
+It will not overwrite an existing database.
+
+### Database Connection
+
+macOS Terminal:
+
+    export LIBRARY_DB_URL="jdbc:sqlserver://localhost:1433;databaseName=LibraryManagementSystem;user=sa;password=LibraryTest123!;encrypt=true;trustServerCertificate=true;"
+
+Windows PowerShell:
+
+    $env:LIBRARY_DB_URL = "jdbc:sqlserver://localhost:1433;databaseName=LibraryManagementSystem;user=sa;password=LibraryTest123!;encrypt=true;trustServerCertificate=true;"
+
+Set the variable in the same terminal used to launch Maven.
+
+### Demo Accounts
+
+Administrator:
+Email: libraryadmin@testlibrary.com
+Password: LibraryAdmin2026!
+
+Member:
+Email: jordantaylor@testlibrary.com
+Password: TestMember2026!
+
+These credentials are for local development only.
+
+---
 
 ## Application Pages
 
