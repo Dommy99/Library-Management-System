@@ -1,44 +1,187 @@
 # Library Management System
 
-Three-person collaborative class project. This is a **starter scaffold**, not a finished library application.
+## Project Overview
 
-## Stack
-- Frontend: HTML, CSS, vanilla JavaScript (no framework required)
-- Backend: Java 17 built-in HTTP server
-- Database: SQLite using JDBC
-- Build tool: Maven
+The Library Management System is a three-person collaborative software development project designed to manage library books, members, and borrowing transactions.
 
-CSS styles pages; HTML provides the markup and JavaScript handles interaction.
+The application provides separate interfaces for library members and administrators. It uses a Java backend, Microsoft SQL Server database, and a web-based frontend.
 
-## Run locally
-Install JDK 17+ and Maven, then run from the repository root:
+## Technology Stack
+
+- Backend: Java 21
+- Frontend: HTML, CSS, JavaScript
+- Database: Microsoft SQL Server
+- Database Connectivity: JDBC
+- Build Tool: Apache Maven
+- Authentication: BCrypt password hashing
+- Data Format: JSON
+- Development Environment: IntelliJ IDEA
+- Version Control: Git and GitHub
+
+## Features
+
+### Member Features
+
+- Create a library account
+- Log in and log out
+- Browse the book catalog
+- Search books by title, author, or ISBN
+- View book details and availability
+- Borrow available books
+- View currently borrowed books
+- Renew borrowed books
+- Return borrowed books
+- View borrowing history
+- View account information
+
+### Administrator Features
+
+- Administrator login
+- View dashboard statistics
+- Monitor library borrowing activity
+- View overdue loans
+- View recent transactions
+- Add books
+- Edit book information
+- Delete books
+- Search and filter books
+- View registered members
+- Add new members
+- Edit member information
+- Activate and deactivate members
+- Suspend member accounts
+- View individual member borrowing histories
+
+## Borrowing Rules
+
+- Members may borrow up to four books simultaneously.
+- Standard borrowing periods are 21 days.
+- Books may be renewed up to two times.
+- Only available book copies may be borrowed.
+- Inactive memberships cannot borrow books.
+
+## Project Structure
+
+- `src/main/java/com/librarymanagement/` - Java application source code
+- `src/main/resources/public/` - HTML pages, CSS stylesheets, and JavaScript
+- `database/` - Database-related files
+- `docs/` - Project documentation
+- `pom.xml` - Maven project configuration
+
+## Requirements
+
+Before running the application, install:
+
+1. Java Development Kit (JDK) 21
+2. Apache Maven
+3. Microsoft SQL Server
+4. Git (optional)
+
+Docker may be used to run Microsoft SQL Server locally.
+
+## Database Configuration
+
+The application requires a Microsoft SQL Server database named:
+
+`LibraryManagementSystem`
+
+The JDBC connection is configured using the `LIBRARY_DB_URL` environment variable.
+
+Example:
 
 ```bash
-mvn compile exec:java
+export LIBRARY_DB_URL='jdbc:sqlserver://localhost:1433;databaseName=LibraryManagementSystem;user=sa;password=YOUR_PASSWORD;encrypt=true;trustServerCertificate=true;'
 ```
 
-Open **http://localhost:8080**. Test **http://localhost:8080/api/health** to check the server.
+Replace `YOUR_PASSWORD` with the password for your SQL Server instance.
 
-The app creates `data/library.db` automatically. This local database is ignored by Git.
+The database must contain the required application tables and data before starting the application.
 
-## Layout
-- `src/main/java/com/library/` — Java server and database setup
-- `src/main/resources/public/` — HTML, CSS, and JS frontend
-- `database/schema.sql` — starter SQL schema for reference
-- `docs/` — requirements, diagrams, wireframes
-- `.github/` — collaboration guidance
+Note: `database/schema.sql` contains the original starter SQLite schema and is not the current SQL Server database schema.
 
-## Current functionality
-- Serves a starter dashboard page
-- Responds to `/api/health`
-- Creates starter `books`, `members`, and `loans` SQLite tables
+## Running the Application
 
-**Not implemented:** authentication, catalog CRUD, searching, circulation workflows, validation, tests, and role permissions. Align entities and fields with the course ER diagram before building these features.
+### 1. Start SQL Server
 
-## Collaboration
-Invite two collaborators in repository **Settings → Collaborators**. Each teammate should clone the repository and create a personal feature branch from `main`, then open a pull request for review. See `.github/CONTRIBUTING.md`.
+Ensure Microsoft SQL Server is running and the database is accessible.
+
+### 2. Configure the Database Connection
+
+Set the `LIBRARY_DB_URL` environment variable in your terminal.
+
+### 3. Compile the Project
+
+```bash
+mvn clean compile
+```
+
+### 4. Start the Application
+
+```bash
+mvn exec:java
+```
+
+### 5. Open the Application
+
+Visit:
+
+http://localhost:8080/index.html
+
+### 6. Verify Database Connectivity
+
+Visit:
+
+http://localhost:8080/api/health
+
+A successful response should indicate that the application is connected to the database.
+
+## Application Pages
+
+### Member Pages
+
+- `index.html` - Login
+- `signup.html` - Registration
+- `dashboard.html` - Member dashboard
+- `catalog.html` - Book catalog
+- `book-details.html` - Book details
+- `borrowed.html` - Borrowed books
+- `account.html` - Member account
+
+### Administrator Pages
+
+- `admin.html` - Administrator dashboard
+- `manage-books.html` - Book management
+- `manage-members.html` - Member management
+
+## Testing
+
+The application has been compiled successfully using Maven.
+
+Command:
+
+```bash
+mvn clean test
+```
+
+The current project does not include automated test cases. Functionality has been evaluated through manual testing.
+
+## Version Control
+
+The project uses Git and GitHub for collaborative development.
+
+Development branches include:
+
+- `main`
+- `frontend`
+- `backend`
+- `database`
+
+## Project Status
+
+The core member and administrator functionality has been implemented.
+
+Final integration, testing, and submission preparation remain.
 
 ## Team
-- Member 1: TBD
-- Member 2: TBD
-- Member 3: TBD
+
+Three-person collaborative class project.
