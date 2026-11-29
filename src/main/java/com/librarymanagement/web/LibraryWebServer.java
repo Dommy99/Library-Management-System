@@ -40,7 +40,17 @@ public final class LibraryWebServer {
     private static final Map<String, Session> SESSIONS = new ConcurrentHashMap<>();
     private static final long SESSION_SECONDS = 8 * 60 * 60;
 
-    private record Session(String userID, String memberID, Instant expiresAt) {}
+    private static final int MEMBER_ROLE = 1;
+    private static final int EMPLOYEE_ROLE = 2;
+    private static final int ADMIN_ROLE = 3;
+
+    private record Session(
+            String userID,
+            String memberID,
+            String employeeID,
+            int roleID,
+            Instant expiresAt
+    ) {}
 
     private LibraryWebServer() {}
 
@@ -167,11 +177,44 @@ public final class LibraryWebServer {
                 return;
             }
 
-            String memberID = service.getMemberIDByUserID(user.getUserID());
+            int roleID = user.getRoleID();
 
-            if (memberID == null) {
-                sendJson(x, 403, "{\"error\":\"This account is not registered as a library member.\"}");
+            if (roleID != MEMBER_ROLE &&
+                    roleID != EMPLOYEE_ROLE &&
+                    roleID != ADMIN_ROLE) {
+
+                sendJson(x, 403, "{\"error\":\"Account role is not supported.\"}");
                 return;
+            }
+
+            String memberID = null;
+            String employeeID = null;
+
+            if (roleID == MEMBER_ROLE) {
+
+                memberID = service.getMemberIDByUserID(user.getUserID());
+
+                if (memberID == null) {
+                    sendJson(
+                            x,
+                            403,
+                            "{\"error\":\"This account is not registered as a library member.\"}"
+                    );
+                    return;
+                }
+
+            } else {
+
+                employeeID = activeEmployeeID(user.getUserID());
+
+                if (employeeID == null) {
+                    sendJson(
+                            x,
+                            403,
+                            "{\"error\":\"This staff account is not active.\"}"
+                    );
+                    return;
+                }
             }
 
             String previousToken = sessionToken(x);
@@ -192,6 +235,8 @@ public final class LibraryWebServer {
                     new Session(
                             user.getUserID(),
                             memberID,
+                            employeeID,
+                            roleID,
                             Instant.now().plusSeconds(SESSION_SECONDS)
                     )
             );
@@ -203,7 +248,13 @@ public final class LibraryWebServer {
                             + SESSION_SECONDS
             );
 
-            sendJson(x, 200, "{\"message\":\"Login successful.\"}");
+            sendJson(
+                    x,
+                    200,
+                    "{\"message\":\"Login successful.\","
+                            + "\"roleID\":" + roleID + ","
+                            + "\"role\":" + q(roleName(roleID)) + "}"
+            );
 
         } catch (IllegalArgumentException | IllegalStateException e) {
 
@@ -219,6 +270,37 @@ public final class LibraryWebServer {
             System.err.println("Login failed: " + e);
             sendJson(x, 500, "{\"error\":\"Unable to sign in right now.\"}");
         }
+    }
+
+    private static String activeEmployeeID(String userID) throws SQLException {
+
+        String sql = "SELECT employeeID FROM Employee "
+                + "WHERE userID = ? AND employeeStatus = 'Active'";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, userID);
+
+            try (ResultSet results = statement.executeQuery()) {
+
+                if (results.next()) {
+                    return results.getString("employeeID");
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static String roleName(int roleID) {
+
+        return switch (roleID) {
+            case MEMBER_ROLE -> "Member";
+            case EMPLOYEE_ROLE -> "Employee";
+            case ADMIN_ROLE -> "Admin";
+            default -> "Unknown";
+        };
     }
 
     private static void logout(HttpExchange x) throws IOException {
@@ -257,8 +339,136 @@ public final class LibraryWebServer {
                 x,
                 200,
                 "{\"memberID\":" + q(session.memberID())
-                        + ",\"userID\":" + q(session.userID()) + "}"
+                        + ",\"userID\":" + q(session.userID())
+                        + ",\"employeeID\":" + q(session.employeeID())
+                        + ",\"roleID\":" + session.roleID()
+                        + ",\"role\":" + q(roleName(session.roleID()))
+                        + "}"
         );
+    }
+
+    private static Session requireSession(HttpExchange x) throws IOException {
+
+        Session session = currentSession(x);
+
+        if (session == null) {
+            sendJson(
+                    x,
+                    401,
+                    "{\"error\":\"Please sign in to continue.\"}"
+            );
+        }
+
+        return session;
+    }
+
+    private static Session requireMember(HttpExchange x) throws IOException {
+
+        Session session = requireSession(x);
+
+        if (session == null) {
+            return null;
+        }
+
+        if (session.roleID() != MEMBER_ROLE || session.memberID() == null) {
+
+            sendJson(
+                    x,
+                    403,
+                    "{\"error\":\"This action requires a member account.\"}"
+            );
+
+            return null;
+        }
+
+        return session;
+    }
+
+    private static Session requireStaff(HttpExchange x) throws IOException {
+
+        Session session = requireSession(x);
+
+        if (session == null) {
+            return null;
+        }
+
+        if (session.roleID() != EMPLOYEE_ROLE &&
+                session.roleID() != ADMIN_ROLE) {
+
+            sendJson(
+                    x,
+                    403,
+                    "{\"error\":\"Staff access is required.\"}"
+            );
+
+            return null;
+        }
+
+        return session;
+    }
+
+    private static Session requireAdmin(HttpExchange x) throws IOException {
+
+        Session session = requireSession(x);
+
+        if (session == null) {
+            return null;
+        }
+
+        if (session.roleID() != ADMIN_ROLE) {
+
+            sendJson(
+                    x,
+                    403,
+                    "{\"error\":\"Administrator access is required.\"}"
+            );
+
+            return null;
+        }
+
+        return session;
+    }
+
+    private static Session currentSession(HttpExchange x) {
+
+        String token = sessionToken(x);
+
+        if (token == null) {
+            return null;
+        }
+
+        Session session = SESSIONS.get(token);
+
+        if (session == null) {
+            return null;
+        }
+
+        if (Instant.now().isAfter(session.expiresAt())) {
+            SESSIONS.remove(token);
+            return null;
+        }
+
+        return session;
+    }
+
+    private static String sessionToken(HttpExchange x) {
+
+        String cookies = x.getRequestHeaders().getFirst("Cookie");
+
+        if (cookies == null) {
+            return null;
+        }
+
+        for (String cookie : cookies.split(";")) {
+
+            String trimmed = cookie.trim();
+
+            if (trimmed.startsWith("librarySession=")) {
+                return trimmed.substring("librarySession=".length());
+            }
+        }
+
+        return null;
     }
 
     private static void borrow(HttpExchange x) throws IOException {
@@ -267,7 +477,7 @@ public final class LibraryWebServer {
             return;
         }
 
-        Session session = requireSession(x);
+        Session session = requireMember(x);
 
         if (session == null) {
             return;
@@ -333,7 +543,7 @@ public final class LibraryWebServer {
             return;
         }
 
-        Session session = requireSession(x);
+        Session session = requireMember(x);
 
         if (session == null) {
             return;
@@ -376,7 +586,7 @@ public final class LibraryWebServer {
             return;
         }
 
-        Session session = requireSession(x);
+        Session session = requireMember(x);
 
         if (session == null) {
             return;
@@ -419,7 +629,7 @@ public final class LibraryWebServer {
             return;
         }
 
-        Session session = requireSession(x);
+        Session session = requireMember(x);
 
         if (session == null) {
             return;
@@ -498,63 +708,6 @@ public final class LibraryWebServer {
                 return results.next() && results.getInt(1) > 0;
             }
         }
-    }
-
-    private static Session requireSession(HttpExchange x) throws IOException {
-
-        Session session = currentSession(x);
-
-        if (session == null) {
-            sendJson(
-                    x,
-                    401,
-                    "{\"error\":\"Please sign in to continue.\"}"
-            );
-        }
-
-        return session;
-    }
-
-    private static Session currentSession(HttpExchange x) {
-
-        String token = sessionToken(x);
-
-        if (token == null) {
-            return null;
-        }
-
-        Session session = SESSIONS.get(token);
-
-        if (session == null) {
-            return null;
-        }
-
-        if (Instant.now().isAfter(session.expiresAt())) {
-            SESSIONS.remove(token);
-            return null;
-        }
-
-        return session;
-    }
-
-    private static String sessionToken(HttpExchange x) {
-
-        String cookies = x.getRequestHeaders().getFirst("Cookie");
-
-        if (cookies == null) {
-            return null;
-        }
-
-        for (String cookie : cookies.split(";")) {
-
-            String trimmed = cookie.trim();
-
-            if (trimmed.startsWith("librarySession=")) {
-                return trimmed.substring("librarySession=".length());
-            }
-        }
-
-        return null;
     }
 
     private static JsonObject readJson(HttpExchange x) throws IOException {
@@ -641,16 +794,31 @@ public final class LibraryWebServer {
         }
 
         if ("POST".equals(x.getRequestMethod())) {
+
+            if (requireStaff(x) == null) {
+                return;
+            }
+
             addBook(x);
             return;
         }
 
         if ("PUT".equals(x.getRequestMethod())) {
+
+            if (requireStaff(x) == null) {
+                return;
+            }
+
             updateBook(x);
             return;
         }
 
         if ("DELETE".equals(x.getRequestMethod())) {
+
+            if (requireStaff(x) == null) {
+                return;
+            }
+
             deleteBook(x);
             return;
         }
