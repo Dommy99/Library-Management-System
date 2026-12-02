@@ -236,4 +236,6 @@ Final integration, testing, and submission preparation remain.
 
 ## Team
 
-Three-person collaborative class project.
+Dominique Akers
+Jaimie Sigler
+Natasha Humphrey 
