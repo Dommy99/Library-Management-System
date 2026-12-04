@@ -32,7 +32,7 @@ The application provides separate interfaces for library members and administrat
 - Renew borrowed books
 - Return borrowed books
 - View borrowing history
-- View account information
+- View and edit account information
 
 ### Administrator Features
 
@@ -49,7 +49,6 @@ The application provides separate interfaces for library members and administrat
 - Add new members
 - Edit member information
 - Activate and deactivate members
-- Suspend member accounts
 - View individual member borrowing histories
 
 ## Borrowing Rules
@@ -175,13 +174,11 @@ Set the variable in the same terminal used to launch Maven.
 
 ### Demo Accounts
 
-Administrator:
-Email: libraryadmin@testlibrary.com
-Password: LibraryAdmin2026!
+Administrator: testadmin01
+Password: LibraryTest2026!
 
-Member:
-Email: jordantaylor@testlibrary.com
-Password: TestMember2026!
+Member: testmember01
+Password: LibraryTest2026!
 
 These credentials are for local development only.
 
